@@ -1,15 +1,16 @@
 import { Navigate, useLocation } from "react-router-dom";
-import Dashboard from "./scenes/dashboard";
-import Invoices from "./scenes/invoices";
-import Form from "./scenes/form";
-import Login from "./scenes/auth/Login";
-import LandingPage from "./components/layout/landingpage.jsx";
+import Dashboard from "../scenes/dashboard/index.jsx";
+import Invoices from "../scenes/invoices/index.jsx";
+import Form from "../scenes/form/index.jsx";
+import Login from "../scenes/auth/Login.jsx";
+import LandingPage from "../scenes/landing/LandingPage.jsx";
+
 import { Box } from "@mui/material";
-import Sidebar from "./components/layout/Sidebar.jsx";
-import Topbar from "./components/layout/Topbar.jsx";
-import Logs from "./scenes/logs";
-import Utilisateur from "./scenes/utilisateur";
-// Composant pour les routes protégées
+import Sidebar from "../components/layout/Sidebar.jsx";
+import Topbar from "../components/layout/Topbar.jsx";
+import Logs from "../scenes/logs/index.jsx";
+import Utilisateur from "../scenes/utilisateur/index.jsx";
+// Composant pour les routes protégées(verifier si qq un est authéntifié)
 export const ProtectedRoute = ({ children }) => {
   const isAuthenticated = localStorage.getItem("isAuthenticated") === "true";
   const location = useLocation();
@@ -21,7 +22,7 @@ export const ProtectedRoute = ({ children }) => {
   return children;
 };
 
-// Composant pour les autres pages protégées
+// Composant pour les autres pages protégées+affichage principal
 export const ProtectedPageLayout = ({ isSidebar, setIsSidebar, component: Component }) => {
   return (
     <>
@@ -36,7 +37,7 @@ export const ProtectedPageLayout = ({ isSidebar, setIsSidebar, component: Compon
   );
 };
 
-// Configuration des routes
+// Configuration des routes(les components qui s'envoient à routesConfig)
 export const routesConfig = (isSidebar, setIsSidebar) => [
   // Routes publiques
   {

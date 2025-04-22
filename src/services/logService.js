@@ -1,4 +1,4 @@
-import axiosInstance from "../api/axiosInstance";
+import axiosInstance from "./api/axiosInstance";
 
 const LogService = {
   // Récupération de tous les logs

@@ -1,5 +1,5 @@
 import { Box, Button, useTheme } from "@mui/material";
-import { tokens } from "../../theme";
+import { tokens } from "../../config/theme";
 import DownloadOutlinedIcon from "@mui/icons-material/DownloadOutlined";
 import Header from '../../components/layout/Header';
 

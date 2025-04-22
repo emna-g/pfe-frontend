@@ -1,5 +1,4 @@
-import { tokens } from "../theme";
-
+import { tokens } from "../config/theme";
 export const mockDataTeam = [
   {
     id: 1,

@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Routes, Route } from "react-router-dom";
 import { CssBaseline, ThemeProvider } from "@mui/material";
-import { ColorModeContext, useMode } from "./theme";
-import { routesConfig } from "./routes";
+import { ColorModeContext, useMode } from "./config/theme";
+import { routesConfig } from "./config/routes";
 
 function App() {
   const [theme, colorMode] = useMode();
