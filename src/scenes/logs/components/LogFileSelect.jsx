@@ -10,9 +10,13 @@ const LogFileSelect = ({ logFile, setLogFile, logFiles = [], updateSelectedLogFi
     const selectedValue = e.target.value;
     // On recherche l'objet log complet avec ses colonnes
     const selectedLog = logFiles.find(log => log.name === selectedValue) || "";
+    
+    // On met à jour le filtre logFile via setLogFile
     setLogFile(selectedLog);
-    if (updateSelectedLogFile) {
-      console.log("updateSelectedLogFile", selectedLog);
+    
+    // On appelle updateSelectedLogFile pour mettre à jour les colonnes
+    if (updateSelectedLogFile && selectedLog) {
+      console.log("updateSelectedLogFile appelé avec:", selectedLog);
       updateSelectedLogFile(selectedLog);
     }
   };

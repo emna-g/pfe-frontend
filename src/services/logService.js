@@ -5,10 +5,16 @@ const LogService = {
     try {
       // Préparation des paramètres de la requête
       let params = {
-        logFile,
         lineLimit,
         timeFilterType
       };
+      
+      // Si logFile est un objet avec une propriété name, on envoie seulement le nom
+      if (logFile && typeof logFile === 'object' && logFile.name) {
+        params.name = logFile.name;
+      } else if (typeof logFile === 'string') {
+        params.name = logFile;
+      }
   
       if (timeFilterType === 'last') {
         params = { ...params, lastValue, lastUnit };
@@ -21,10 +27,10 @@ const LogService = {
       }
   
       // Envoi de la requête GET avec les paramètres
-      const response = await axiosInstance.get("/logs/filter", { params });
-  
+      const response = await axiosInstance.get("/logs/filtredlogs", { params });
+      console.log("Réponse de l'API:", response.data.data.logs);
       // Retourne la réponse sous forme de JSON
-      return response.data; // Assure-toi que response.data est un objet JSON
+      return response.data.data.logs; 
   
     } catch (error) {
       console.error("Erreur lors du filtrage des logs:", error);

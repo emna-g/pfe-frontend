@@ -1,140 +1,215 @@
-import { Box, Grid, useTheme, Typography, Divider } from "@mui/material";
+// src/pages/logs/components/FilterLog.jsx
+import { useState } from "react";
+import { Box, Button, TextField, MenuItem, FormControl, InputLabel, Select, Grid, useTheme } from "@mui/material";
 import { tokens } from "../../../config/theme";
-import LogFileSelect from "./LogFileSelect";
-import LineLimit from "./LineLimit";
-import TimeFilterTabs from "./TimeFilterTabs";
-import LastTimeFilter from "./LastTimeFilter";
-import DateRangeFilter from "./DateRangeFilter";
-import FilterButton from "./FilterButton";
-import useLogFilter from "../hooks/useLogsData";
+import { DatePicker } from "@mui/x-date-pickers/DatePicker";
+import { AdapterDateFns } from "@mui/x-date-pickers/AdapterDateFns";
+import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
+import fr from "date-fns/locale/fr";
 
-// Ajoute updateSelectedLogFile dans les props
-const LogFilterPanel = ({
-  filters,
-  loading,
-  logFiles,
-  updateFilter,
-  applyFilters,
+const LogFilterPanel = ({ 
+  filters, 
+  loading, 
+  logFiles, 
+  updateFilter, 
+  applyFilters, 
   resetFilters,
-  updateSelectedLogFile // <-- Ajout ici
+  updateSelectedLogFile
 }) => {
   const theme = useTheme();
   const colors = tokens(theme.palette.mode);
+  const [isExpanded, setIsExpanded] = useState(true);
 
-  // Utilisation du hook pour gérer les filtres
-  const {
-    logFile,
-    timeFilterType,
-    lastValue,
-    lastUnit,
-    fromDate,
-    toDate,
-    lineLimit
-  } = filters;
-
-  // Gérer le changement de type de filtre temporel
-  const handleTimeFilterTypeChange = (event, newValue) => {
-    updateFilter("timeFilterType", newValue);
+  const handleLogFileChange = (e) => {
+    const selectedLogFileName = e.target.value;
+    const selectedLogFile = logFiles.find(file => file.name === selectedLogFileName);
+    
+    if (selectedLogFile) {
+      updateSelectedLogFile(selectedLogFile);
+    } else {
+      updateFilter("logFile", null);
+    }
   };
 
-  // Fonction pour appliquer les filtres
-  const handleApplyFilters = () => {
-    applyFilters();
+  const handleTimeFilterTypeChange = (e) => {
+    updateFilter("timeFilterType", e.target.value);
+  };
+
+  const handleLastValueChange = (e) => {
+    updateFilter("lastValue", Number(e.target.value));
+  };
+
+  const handleLastUnitChange = (e) => {
+    updateFilter("lastUnit", e.target.value);
+  };
+
+  const handleFromDateChange = (date) => {
+    updateFilter("fromDate", date);
+  };
+
+  const handleToDateChange = (date) => {
+    updateFilter("toDate", date);
+  };
+
+  const handleLineLimitChange = (e) => {
+    updateFilter("lineLimit", Number(e.target.value));
+  };
+
+  const handleApplyFilters = async () => {
+    await applyFilters();
+  };
+
+  const handleResetFilters = () => {
+    resetFilters();
   };
 
   return (
-    <Box sx={{ 
-      width: "100%",
-      background: `${colors.primary[400]} !important`,
-      mb: 2,
-      borderRadius: "4px",
-      boxShadow: "0 1px 3px rgba(0,0,0,0.1)",
-    }}>
-      {/* Contenu des filtres en ligne */}
-      <Box sx={{ 
-        display: "flex", 
-        flexWrap: "wrap",
-        alignItems: "center", 
-        gap: 2,
-        p: 1.5
-      }}>
-        {/* Section: Source et limites */}
-        <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
-          <Box sx={{ minWidth: "150px" }}>
-            <Typography sx={{ fontSize: "13px", mb: 0.5 }}>
-              Fichier log
-            </Typography>
-            <LogFileSelect 
-              logFile={logFile} 
-              setLogFile={(value) => updateFilter("logFile", value)} 
-              logFiles={logFiles}
-              updateSelectedLogFile={updateSelectedLogFile}            />
-          </Box>
-          
-          <Box sx={{ minWidth: "120px" }}>
-            <Typography sx={{ fontSize: "13px", mb: 0.5 }}>
-              Nombre de lignes
-            </Typography>
-            <LineLimit 
-              lineLimit={lineLimit} 
-              setLineLimit={(value) => updateFilter("lineLimit", value)} 
-            />
-          </Box>
-        </Box>
+    <Box 
+      sx={{
+        p: 2,
+        mb: 2,
+        backgroundColor: theme.palette.mode === 'dark' ? colors.primary[400] : '#fff',
+        borderRadius: "4px",
+        boxShadow: "0 1px 3px rgba(0,0,0,0.1)",
+      }}
+    >
+      <Grid container spacing={2}>
+        {/* Sélection du fichier de logs */}
+        <Grid item xs={12} md={4}>
+          <FormControl fullWidth>
+            <InputLabel id="log-file-label">Fichier de logs</InputLabel>
+            <Select
+              labelId="log-file-label"
+              id="log-file"
+              value={filters.logFile ? (typeof filters.logFile === 'object' ? filters.logFile.name : filters.logFile) : ''}
+              label="Fichier de logs"
+              onChange={handleLogFileChange}
+              disabled={loading}
+            >
+              {logFiles.map((file) => (
+                <MenuItem key={file.name} value={file.name}>
+                  {file.name}
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
+        </Grid>
         
-        <Divider orientation="vertical" flexItem sx={{ height: "36px", my: "auto" }} />
+        {/* Type de filtre temporel */}
+        <Grid item xs={12} md={2}>
+          <FormControl fullWidth>
+            <InputLabel id="time-filter-type-label">Type de filtre</InputLabel>
+            <Select
+              labelId="time-filter-type-label"
+              id="time-filter-type"
+              value={filters.timeFilterType}
+              label="Type de filtre"
+              onChange={handleTimeFilterTypeChange}
+              disabled={loading}
+            >
+              <MenuItem value="last">Dernière période</MenuItem>
+              <MenuItem value="range">Plage de dates</MenuItem>
+            </Select>
+          </FormControl>
+        </Grid>
         
-        {/* Section: Filtres temporels */}
-        <Box sx={{ 
-          alignItems: "center",
-          flex: 1,
-          gap: 2 
-        }}>
-          <TimeFilterTabs 
-            timeFilterType={timeFilterType} 
-            handleTimeFilterTypeChange={handleTimeFilterTypeChange}
-            sx={{
-              minHeight: "36px",
-              '& .MuiTab-root': {
-                minHeight: "32px",
-                padding: "6px 12px",
-                fontSize: "13px"
-              },
-              '& .MuiTab-root.Mui-selected': {
-                color: '#818cf8',
-              },
-              '& .MuiTabs-indicator': {
-                background: `${colors.primary[400]} !important`,
-              }
-            }}
+        {/* Filtres conditionnels selon le type de filtre temporel */}
+        {filters.timeFilterType === "last" ? (
+          <>
+            <Grid item xs={6} md={2}>
+              <TextField
+                fullWidth
+                label="Valeur"
+                type="number"
+                value={filters.lastValue}
+                onChange={handleLastValueChange}
+                disabled={loading}
+                InputProps={{ inputProps: { min: 1 } }}
+              />
+            </Grid>
+            <Grid item xs={6} md={2}>
+              <FormControl fullWidth>
+                <InputLabel id="last-unit-label">Unité</InputLabel>
+                <Select
+                  labelId="last-unit-label"
+                  id="last-unit"
+                  value={filters.lastUnit}
+                  label="Unité"
+                  onChange={handleLastUnitChange}
+                  disabled={loading}
+                >
+                  <MenuItem value="minute">Minute(s)</MenuItem>
+                  <MenuItem value="hour">Heure(s)</MenuItem>
+                  <MenuItem value="day">Jour(s)</MenuItem>
+                </Select>
+              </FormControl>
+            </Grid>
+          </>
+        ) : (
+          <>
+            <Grid item xs={6} md={2}>
+              <LocalizationProvider dateAdapter={AdapterDateFns} adapterLocale={fr}>
+                <DatePicker
+                  label="Du"
+                  value={filters.fromDate}
+                  onChange={handleFromDateChange}
+                  disabled={loading}
+                  renderInput={(params) => <TextField {...params} fullWidth />}
+                />
+              </LocalizationProvider>
+            </Grid>
+            <Grid item xs={6} md={2}>
+              <LocalizationProvider dateAdapter={AdapterDateFns} adapterLocale={fr}>
+                <DatePicker
+                  label="Au"
+                  value={filters.toDate}
+                  onChange={handleToDateChange}
+                  disabled={loading}
+                  renderInput={(params) => <TextField {...params} fullWidth />}
+                />
+              </LocalizationProvider>
+            </Grid>
+          </>
+        )}
+        
+        {/* Limite de lignes */}
+        <Grid item xs={6} md={2}>
+          <TextField
+            fullWidth
+            label="Limite de lignes"
+            type="number"
+            value={filters.lineLimit}
+            onChange={handleLineLimitChange}
+            disabled={loading}
+            InputProps={{ inputProps: { min: 10, max: 1000 } }}
           />
-          
-          <Box sx={{ display: "flex", alignItems: "center", flex: 1 }}>
-            {timeFilterType === "last" ? (
-              <LastTimeFilter 
-                lastValue={lastValue} 
-                setLastValue={(value) => updateFilter("lastValue", value)} 
-                lastUnit={lastUnit} 
-                setLastUnit={(value) => updateFilter("lastUnit", value)} 
-              />
-            ) : (
-              <DateRangeFilter 
-                fromDate={fromDate} 
-                setFromDate={(value) => updateFilter("fromDate", value)} 
-                toDate={toDate} 
-                setToDate={(value) => updateFilter("toDate", value)} 
-              />
-            )}
-          </Box>
-        </Box>
-
-        {/* Bouton d'application */}
-        <FilterButton 
-          onClick={handleApplyFilters} 
-          loading={loading}
-          onReset={resetFilters}
-        />
-      </Box>
+        </Grid>
+        
+        {/* Boutons d'action */}
+        <Grid item xs={3} md={1}>
+          <Button
+            fullWidth
+            variant="contained"
+            color="primary"
+            onClick={handleApplyFilters}
+            disabled={loading || !filters.logFile}
+            sx={{ height: '100%' }}
+          >
+            Filtrer
+          </Button>
+        </Grid>
+        <Grid item xs={3} md={1}>
+          <Button
+            fullWidth
+            variant="outlined"
+            onClick={handleResetFilters}
+            disabled={loading}
+            sx={{ height: '100%' }}
+          >
+            Réinitialiser
+          </Button>
+        </Grid>
+      </Grid>
     </Box>
   );
 };

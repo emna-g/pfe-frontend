@@ -10,7 +10,7 @@ const LogsPage = () => {
   const theme = useTheme();
   const colors = tokens(theme.palette.mode);
   
-  // Utilisation du hook personnalisé pour la gestion des logs
+  // Une seule instance du hook utilisée dans toute l'application
   const {
     logs,
     loading,
@@ -23,7 +23,9 @@ const LogsPage = () => {
     columns, 
     updateSelectedLogFile
   } = useLogFilter();
-console.log("columnssss", columns);
+
+  // Ajout d'un log pour déboguer les colonnes au niveau du composant parent
+
   return (
     <Box m="20px" sx={{ display: "flex", flexDirection: "column", height: "calc(100vh - 60px)" }}>
       <Header
@@ -32,7 +34,7 @@ console.log("columnssss", columns);
         sx={{ mb: 2 }}
       />
       
-      {/* Panneau de filtres */}
+      {/* Panneau de filtres - passage de toutes les props nécessaires */}
       <LogFilterPanel 
         filters={filters}
         loading={loading}
