@@ -22,7 +22,7 @@ const useAlertRules = () => {
       const data = await AlertRulesService.getAllRules();
       setRules(data);
     } catch (err) {
-      setError(err.response?.data?.message || 'Erreur lors du chargement des règles d\'alerte');
+      setError(err.message);
       console.error('Erreur lors du chargement des règles d\'alerte:', err);
     } finally {
       setLoading(false);
@@ -41,7 +41,7 @@ const useAlertRules = () => {
       setCurrentRule(data);
       return data;
     } catch (err) {
-      setError(err.response?.data?.message || `Erreur lors du chargement de la règle ${ruleId}`);
+      setError(err.message);
       console.error(`Erreur lors du chargement de la règle ${ruleId}:`, err);
       return null;
     } finally {
@@ -58,12 +58,11 @@ const useAlertRules = () => {
     setLoading(true);
     setError(null);
     try {
-      const newRule = await AlertRulesService.createRule(ruleData);
-      setRules(prevRules => [...prevRules, newRule]);
-      return newRule;
+      const response = await AlertRulesService.createRule(ruleData);
+      setRules(prev => [...prev, response]);
+      return response;
     } catch (err) {
-      setError(err.response?.data?.message || "Erreur lors de la création de la règle d'alerte");
-      console.error("Erreur lors de la création de la règle d'alerte:", err);
+      setError(err.response?.data?.message || "Erreur création règle");
       throw err;
     } finally {
       setLoading(false);
@@ -80,24 +79,12 @@ const useAlertRules = () => {
     setLoading(true);
     setError(null);
     try {
-      const updatedRule = await AlertRulesService.updateRule(ruleId, ruleData);
-      
-      // Mettre à jour la liste des règles
-      setRules(prevRules => 
-        prevRules.map(rule => 
-          rule.id === ruleId ? updatedRule : rule
-        )
-      );
-      
-      // Mettre à jour la règle courante si c'est celle qui est modifiée
-      if (currentRule && currentRule.id === ruleId) {
-        setCurrentRule(updatedRule);
-      }
-      
-      return updatedRule;
+      const response = await AlertRulesService.updateRule(ruleId, ruleData);
+      setRules(prev => prev.map(rule => rule.id === ruleId ? response : rule));
+      if (currentRule && currentRule.id === ruleId) setCurrentRule(response);
+      return response;
     } catch (err) {
-      setError(err.response?.data?.message || `Erreur lors de la mise à jour de la règle ${ruleId}`);
-      console.error(`Erreur lors de la mise à jour de la règle ${ruleId}:`, err);
+      setError(err.response?.data?.message || "Erreur mise à jour règle");
       throw err;
     } finally {
       setLoading(false);
@@ -114,17 +101,10 @@ const useAlertRules = () => {
     setError(null);
     try {
       const updatedRule = await AlertRulesService.enableRule(ruleId);
-      
-      // Mettre à jour la liste des règles
-      setRules(prevRules => 
-        prevRules.map(rule => 
-          rule.id === ruleId ? { ...rule, isActive: true, ...updatedRule } : rule
-        )
-      );
-      
+      setRules(prev => prev.map(rule => rule.id === ruleId ? { ...rule, isActive: true, ...updatedRule } : rule));
       return true;
     } catch (err) {
-      setError(err.response?.data?.message || `Erreur lors de l'activation de la règle ${ruleId}`);
+      setError(err.message);
       console.error(`Erreur lors de l'activation de la règle ${ruleId}:`, err);
       return false;
     } finally {
@@ -142,17 +122,10 @@ const useAlertRules = () => {
     setError(null);
     try {
       const updatedRule = await AlertRulesService.disableRule(ruleId);
-      
-      // Mettre à jour la liste des règles
-      setRules(prevRules => 
-        prevRules.map(rule => 
-          rule.id === ruleId ? { ...rule, isActive: false, ...updatedRule } : rule
-        )
-      );
-      
+      setRules(prev => prev.map(rule => rule.id === ruleId ? { ...rule, isActive: false, ...updatedRule } : rule));
       return true;
     } catch (err) {
-      setError(err.response?.data?.message || `Erreur lors de la désactivation de la règle ${ruleId}`);
+      setError(err.message);
       console.error(`Erreur lors de la désactivation de la règle ${ruleId}:`, err);
       return false;
     } finally {
@@ -170,18 +143,11 @@ const useAlertRules = () => {
     setError(null);
     try {
       await AlertRulesService.deleteRule(ruleId);
-      
-      // Supprimer la règle de la liste
-      setRules(prevRules => prevRules.filter(rule => rule.id !== ruleId));
-      
-      // Réinitialiser la règle courante si elle vient d'être supprimée
-      if (currentRule && currentRule.id === ruleId) {
-        setCurrentRule(null);
-      }
-      
+      setRules(prev => prev.filter(rule => rule.id !== ruleId));
+      if (currentRule && currentRule.id === ruleId) setCurrentRule(null);
       return true;
     } catch (err) {
-      setError(err.response?.data?.message || `Erreur lors de la suppression de la règle ${ruleId}`);
+      setError(err.message);
       console.error(`Erreur lors de la suppression de la règle ${ruleId}:`, err);
       return false;
     } finally {

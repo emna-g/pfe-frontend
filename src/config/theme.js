@@ -60,6 +60,17 @@ export const tokens = (mode) => ({
           800: "#2a2d64",
           900: "#151632",
         },
+        yellowAccent: {
+          100: "#fff8e1",
+          200: "#ffecb3",
+          300: "#ffe082",
+          400: "#ffd54f",
+          500: "#ffca28",
+          600: "#ffb300",
+          700: "#ffa000",
+          800: "#ff8f00",
+          900: "#ff6f00",
+        },
       }
     : {
         grey: {
@@ -116,6 +127,17 @@ export const tokens = (mode) => ({
           700: "#a4a9fc",
           800: "#c3c6fd",
           900: "#e1e2fe",
+        },
+        yellowAccent: {
+          100: "#ff6f00",
+          200: "#ff8f00",
+          300: "#ffa000",
+          400: "#ffb300",
+          500: "#ffca28",
+          600: "#ffd54f",
+          700: "#ffe082",
+          800: "#ffecb3",
+          900: "#fff8e1",
         },
       }),
 });
