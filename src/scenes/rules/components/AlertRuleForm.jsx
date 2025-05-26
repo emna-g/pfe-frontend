@@ -152,7 +152,7 @@ const AlertRuleForm = () => {
                   timeField: rule.params.timeField || '@timestamp',
                   aggType: rule.params.aggType || 'count',
                   threshold: rule.params.threshold || 1000,
-                  thresholdComparator: rule.params.thresholdComparator || 'gt',
+                  thresholdComparator: rule.params.thresholdComparator || '>',
                   filterQuery: typeof rule.params.filterQuery === 'string' ? rule.params.filterQuery : JSON.stringify(rule.params.filterQuery || {})
                 }
               }));
@@ -202,6 +202,7 @@ const AlertRuleForm = () => {
   };
 
   const transformToKibanaRule = () => {
+    console.log("ruletype", ruleType);
     const baseRule = {
       name: commonFields.name,
       tags: commonFields.tags,
@@ -729,10 +730,10 @@ const AlertRuleForm = () => {
                         value={typeSpecificFields.indexThreshold.thresholdComparator}
                         onChange={(e) => handleSpecificFieldChange('indexThreshold', 'thresholdComparator', e.target.value)}
                       >
-                        <MenuItem value="gt">Greater than</MenuItem>
-                        <MenuItem value="gte">Greater than or equal</MenuItem>
-                        <MenuItem value="lt">Less than</MenuItem>
-                        <MenuItem value="lte">Less than or equal</MenuItem>
+                        <MenuItem value=">">Greater than</MenuItem>
+                        <MenuItem value=">=">Greater than or equal</MenuItem>
+                        <MenuItem value="<">Less than</MenuItem>
+                        <MenuItem value="<=">Less than or equal</MenuItem>
                       </Select>
                     </FormControl>
                   </Grid>
@@ -778,10 +779,12 @@ const AlertRuleForm = () => {
                         value={typeSpecificFields.logsThreshold.count.comparator}
                         onChange={(e) => handleLogsThresholdChange('count', 'comparator', e.target.value)}
                       >
-                        <MenuItem value="gt">Greater than</MenuItem>
-                        <MenuItem value="gte">Greater than or equal</MenuItem>
-                        <MenuItem value="lt">Less than</MenuItem>
-                        <MenuItem value="lte">Less than or equal</MenuItem>
+                        <MenuItem value="more than">More than</MenuItem>
+    <MenuItem value="more than or equals">More than or equals</MenuItem>
+    <MenuItem value="less than">Less than</MenuItem>
+    <MenuItem value="less than or equals">Less than or equals</MenuItem>
+    <MenuItem value="equals">Equals</MenuItem>
+    <MenuItem value="does not equal">Does not equal</MenuItem>
                       </Select>
                     </FormControl>
                   </Grid>

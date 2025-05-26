@@ -97,20 +97,22 @@ const useAlertRules = () => {
    * @returns {boolean} - Indique si l'activation a réussi
    */
   const enableRule = useCallback(async (ruleId) => {
-    setLoading(true);
-    setError(null);
-    try {
-      const updatedRule = await AlertRulesService.enableRule(ruleId);
-      setRules(prev => prev.map(rule => rule.id === ruleId ? { ...rule, isActive: true, ...updatedRule } : rule));
-      return true;
-    } catch (err) {
-      setError(err.message);
-      console.error(`Erreur lors de l'activation de la règle ${ruleId}:`, err);
-      return false;
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  setLoading(true);
+  setError(null);
+  try {
+    const updatedRule = await AlertRulesService.enableRule(ruleId);
+    setRules(prev => prev.map(rule => 
+      rule.id === ruleId ? { ...rule, enabled: true, ...updatedRule } : rule // CHANGÉ: enabled au lieu de isActive
+    ));
+    return true;
+  } catch (err) {
+    setError(err.message);
+    console.error(`Erreur lors de l'activation de la règle ${ruleId}:`, err);
+    return false;
+  } finally {
+    setLoading(false);
+  }
+}, []);
 
   /**
    * Désactive une règle d'alerte
@@ -118,20 +120,22 @@ const useAlertRules = () => {
    * @returns {boolean} - Indique si la désactivation a réussi
    */
   const disableRule = useCallback(async (ruleId) => {
-    setLoading(true);
-    setError(null);
-    try {
-      const updatedRule = await AlertRulesService.disableRule(ruleId);
-      setRules(prev => prev.map(rule => rule.id === ruleId ? { ...rule, isActive: false, ...updatedRule } : rule));
-      return true;
-    } catch (err) {
-      setError(err.message);
-      console.error(`Erreur lors de la désactivation de la règle ${ruleId}:`, err);
-      return false;
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  setLoading(true);
+  setError(null);
+  try {
+    const updatedRule = await AlertRulesService.disableRule(ruleId);
+    setRules(prev => prev.map(rule => 
+      rule.id === ruleId ? { ...rule, enabled: false, ...updatedRule } : rule // CHANGÉ: enabled au lieu de isActive
+    ));
+    return true;
+  } catch (err) {
+    setError(err.message);
+    console.error(`Erreur lors de la désactivation de la règle ${ruleId}:`, err);
+    return false;
+  } finally {
+    setLoading(false);
+  }
+}, []);
 
   /**
    * Supprime une règle d'alerte par son ID
