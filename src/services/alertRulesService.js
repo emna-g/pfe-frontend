@@ -5,7 +5,6 @@ const AlertRulesService = {
   getAllRules: async () => {
     try {
       const response = await axiosInstance.get("/alert-rules");
-      console.log("AlertRulesService.getAllRules", response.data.data);
       // Ajoute un champ id pour compatibilité DataGrid
       return response.data.data.rules.map((rule) => ({
         ...rule,
