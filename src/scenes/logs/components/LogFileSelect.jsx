@@ -22,15 +22,17 @@ const LogFileSelect = ({ logFile, setLogFile, logFiles = [], updateSelectedLogFi
   };
 
   return (
-    <FormControl fullWidth variant="filled">
+    <FormControl fullWidth variant="filled" sx={{ minWidth: 200 }}>
       <InputLabel>Fichier Log</InputLabel>
       <Select
         value={logFile?.name || ""}
         onChange={handleChange}
         sx={{
           backgroundColor: 'transparent',
-          "& .MuiSelect-select": { color: colors.grey[100] }
+          "& .MuiSelect-select": { color: colors.grey[100] },
+          minWidth: 200,
         }}
+        
       > 
         <MenuItem value="">Tous les fichiers</MenuItem>
         {logFiles.map((file) => (

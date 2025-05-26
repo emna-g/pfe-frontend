@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { 
   Box, 
   Typography, 
@@ -9,29 +10,120 @@ import {
   DialogActions, 
   DialogContent, 
   DialogContentText, 
-  DialogTitle 
+  DialogTitle,
+  Chip,
+  FormControl,
+  InputLabel,
+  Select,
+  MenuItem,
+  TextField,
+  Grid
 } from "@mui/material";
 import { DataGrid, GridToolbar } from "@mui/x-data-grid";
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
+import AddIcon from '@mui/icons-material/Add';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { tokens } from "../../../config/theme";
 import useUsers from '../hooks/useUsers';
+
+// Fonction utilitaire pour parser les dates
+const parseCustomDate = (dateString) => {
+  if (!dateString) return null;
+  
+  try {
+    // Format: "Apr 18, 2025 @ 16:11:51.421"
+    if (typeof dateString === 'string' && dateString.includes('@')) {
+      // Séparer la date et l'heure
+      const [datePart, timePart] = dateString.split(' @ ');
+      // Reconstruire au format standard
+      const standardFormat = `${datePart} ${timePart}`;
+      return new Date(standardFormat);
+    }
+    
+    // Essayer de parser normalement
+    return new Date(dateString);
+  } catch (error) {
+    console.error('Erreur parsing date:', error);
+    return null;
+  }
+};
 
 const UsersDataGrid = () => {
   const theme = useTheme();
   const colors = tokens(theme.palette.mode);
+  const navigate = useNavigate();
   
-  // Hook personnalisé pour gérer les utilisateurs
   const { 
     users, 
     loading, 
     error, 
-    deleteUser 
+    deleteUser,
+    updateUser,
+    fetchUsers
   } = useUsers();
-
-  // État pour la confirmation de suppression
+  
+  const [userRole, setUserRole] = useState(null); 
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [userToDelete, setUserToDelete] = useState(null);
+  
+  // États pour le modal d'édition
+  const [editModalOpen, setEditModalOpen] = useState(false);
+  const [userToEdit, setUserToEdit] = useState(null);
+  const [editFormData, setEditFormData] = useState({
+    username: '',
+    email: '',
+    role: ''
+  });
+  
+  const [filterModel, setFilterModel] = useState({
+    items: [{ field: 'role', operator: 'contains', value: '' }],
+  });
+
+  const decodeJWT = (token) => {
+    try {
+      const base64Url = token.split('.')[1];
+      const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+      const jsonPayload = decodeURIComponent(
+        atob(base64)
+          .split('')
+          .map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
+          .join('')
+      );
+      return JSON.parse(jsonPayload);
+    } catch (error) {
+      console.error('Erreur lors du décodage du JWT:', error);
+      return null;
+    }
+  };
+
+  useEffect(() => {
+    console.log('🚀 Chargement des utilisateurs...');
+    fetchUsers();
+  }, [fetchUsers]);
+  
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+    
+    if (token) {
+      const decoded = decodeJWT(token);
+      
+      if (decoded) {
+        if (decoded.role) {
+          console.log('Role trouvé:', decoded.role);
+          setUserRole(decoded.role);
+        }
+      } else {
+        console.log('Aucune donnée trouvée dans le JWT:', decoded);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    console.log('📊 Users state:', users);
+    console.log('⏳ Loading state:', loading);
+    console.log('❌ Error state:', error);
+  }, [users, loading, error]);
 
   // Gestion de la suppression
   const handleDeleteClick = (id) => {
@@ -52,45 +144,81 @@ const UsersDataGrid = () => {
     setUserToDelete(null);
   };
 
-  // Définition des colonnes pour le DataGrid
+  // Gestion de l'édition avec modal
+  const handleEditClick = (userId) => {
+    const usersData = users?.data || [];
+    const user = usersData.find(u => u.id === userId);
+    console.log('🔍 User trouvé:', user);
+    console.log('🔍 Tous les utilisateurs:', usersData);
+    console.log('🔍 User ID utilisé:', userId);
+    console.log('🔍 Structure complète:', JSON.stringify(user, null, 2));
+    if (user) {
+      setUserToEdit(user);
+      setEditFormData({
+        username: user.username || '',
+        email: user.email || '',
+        role: user.role || ''
+      });
+      setEditModalOpen(true);
+    }
+  };
+
+  const handleEditFormChange = (field, value) => {
+    setEditFormData(prev => ({
+      ...prev,
+      [field]: value
+    }));
+  };
+
+  const handleConfirmEdit = async () => {
+    if (userToEdit) {
+      const success = await updateUser(userToEdit.id, editFormData);
+      if (success) {
+        setEditModalOpen(false);
+        setUserToEdit(null);
+        setEditFormData({ username: '', email: '', role: '' });
+      }
+    }
+  };
+
+  const handleCancelEdit = () => {
+    setEditModalOpen(false);
+    setUserToEdit(null);
+    setEditFormData({ username: '', email: '', role: '' });
+  };
+
+  // Gestion de la création
+  const handleCreateClick = () => {
+    navigate('/users/add');
+  };
+
+  // Colonnes du DataGrid
   const columns = [
-    { 
-      field: 'id', 
-      headerName: 'ID', 
-      flex: 0.5,
-      minWidth: 100
-    },
     { 
       field: 'username', 
       headerName: 'Nom d\'utilisateur', 
-      flex: 1,
-      minWidth: 150 
-    },
-    { 
-      field: 'email', 
-      headerName: 'Email', 
       flex: 1.5,
       minWidth: 200 
     },
     { 
+      field: 'email', 
+      headerName: 'Email', 
+      flex: 2,
+      minWidth: 250 
+    },
+    { 
       field: 'role', 
       headerName: 'Rôle', 
-      flex: 0.7,
-      minWidth: 120,
+      flex: 0.8,
       renderCell: (params) => (
-        <Typography
-          variant="body2"
-          sx={{
-            color: 
-              params.value === 'admin' 
-                ? colors.greenAccent[400]
-                : params.value === 'moderator'
-                ? colors.blueAccent[400]
-                : undefined
-          }}
-        >
-          {params.value}
-        </Typography>
+        <Chip
+          label={params.value}
+          color={
+            params.value === 'admin' ? 'success' :
+            params.value === 'moderator' ? 'warning' : 'info'
+          }
+          variant="outlined"
+        />
       )
     },
     { 
@@ -99,14 +227,31 @@ const UsersDataGrid = () => {
       flex: 1,
       minWidth: 180,
       valueFormatter: (params) => {
-        const date = new Date(params.value);
-        return date.toLocaleString();
+        try {
+          const date = parseCustomDate(params);
+          
+          if (!date || isNaN(date.getTime())) {
+            console.warn('Date invalide:', params.value);
+            return 'Date invalide';
+          }
+          
+          return date.toLocaleString('fr-FR', {
+            day: '2-digit',
+            month: '2-digit', 
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit'
+          });
+        } catch (error) {
+          console.error('Erreur format date:', error, params.value);
+          return 'Erreur date';
+        }
       }
     },
     {
       field: 'actions',
       headerName: 'Actions',
-      flex: 0.7,
+      flex: 0.8,
       minWidth: 150,
       sortable: false,
       filterable: false,
@@ -115,12 +260,8 @@ const UsersDataGrid = () => {
           <IconButton 
             color="primary" 
             aria-label="modifier l'utilisateur"
-            onClick={() => {
-              // Redirection vers la page d'édition
-              // Peut être implémenté avec React Router
-              console.log(`Modifier l'utilisateur ${params.row.id}`);
-              // history.push(`/users/edit/${params.row.id}`); 
-            }}
+            onClick={() => handleEditClick(params.row.id)}
+            disabled={userRole !== 'admin'}
           >
             <EditIcon />
           </IconButton>
@@ -128,6 +269,7 @@ const UsersDataGrid = () => {
             color="error" 
             aria-label="supprimer l'utilisateur"
             onClick={() => handleDeleteClick(params.row.id)}
+            disabled={userRole !== 'admin'}
           >
             <DeleteIcon />
           </IconButton>
@@ -136,29 +278,76 @@ const UsersDataGrid = () => {
     }
   ];
 
-  // Affichage des messages d'erreur ou d'absence de données
   if (error) {
     return (
       <Box height="75vh" display="flex" alignItems="center" justifyContent="center">
         <Typography variant="h6" color={colors.redAccent[500]}>
-          Erreur lors du chargement des utilisateurs: {error}
+           {error}
         </Typography>
       </Box>
     );
   }
 
-  if (!users || users.length === 0) {
+  // Extraire les données utilisateurs
+  const usersData = users?.data || [];
+
+  if (!usersData || usersData.length === 0) {
     return (
-      <Box height="75vh" display="flex" alignItems="center" justifyContent="center">
-        <Typography variant="h6" color={colors.grey[300]}>
+      <Box height="75vh" display="flex" flexDirection="column" alignItems="center" justifyContent="center">
+        <Typography variant="h6" color={colors.grey[300]} sx={{ mb: 2 }}>
           Aucun utilisateur à afficher.
         </Typography>
+        <Button
+          variant="contained"
+          color="secondary"
+          startIcon={<AddIcon />}
+          onClick={handleCreateClick}
+          disabled={userRole !== 'admin'}
+        >
+          Créer un utilisateur
+        </Button>
       </Box>
     );
   }
 
   return (
-    <>
+    <Box m="20px">
+      <Box display="flex" justifyContent="space-between" alignItems="center" mb="15px">
+        <Typography
+          variant="h2"
+          color={colors.grey[100]}
+          fontWeight="bold"
+        >
+          UTILISATEURS
+        </Typography>
+        <Button
+          variant="contained"
+          color="secondary"
+          startIcon={<AddIcon />}
+          onClick={handleCreateClick}
+          disabled={userRole !== 'admin'}
+        >
+          Créer un utilisateur
+        </Button>
+      </Box>
+
+      <Box display="flex" gap={2} mb={2}>
+        <FormControl sx={{ minWidth: 200 }}>
+          <InputLabel>Filtrer par rôle</InputLabel>
+          <Select
+            value={filterModel.items[0].value}
+            onChange={(e) => setFilterModel({
+              items: [{ ...filterModel.items[0], value: e.target.value }]
+            })}
+            label="Filtrer par rôle"
+          >
+            <MenuItem value="">Tous les rôles</MenuItem>
+            <MenuItem value="admin">Administrateur</MenuItem>
+            <MenuItem value="moderator">Agent de surveillance</MenuItem>
+          </Select>
+        </FormControl>
+      </Box>
+
       <Box
         height="75vh"
         sx={{
@@ -167,15 +356,6 @@ const UsersDataGrid = () => {
           },
           "& .MuiDataGrid-cell": {
             borderBottom: "none",
-          },
-          "& .name-column--success": {
-            color: colors.greenAccent[300],
-          },
-          "& .name-column--warning": {
-            color: colors.orangeAccent ? colors.orangeAccent[300] : "orange",
-          },
-          "& .name-column--error": {
-            color: colors.redAccent[300],
           },
           "& .MuiDataGrid-columnHeaders": {
             backgroundColor: colors.blueAccent[700],
@@ -194,14 +374,36 @@ const UsersDataGrid = () => {
           "& .MuiDataGrid-toolbarContainer .MuiButton-text": {
             color: `${colors.grey[100]} !important`,
           },
+          "& .admin": { borderLeft: `4px solid ${colors.greenAccent[500]}` },
+          "& .moderator": { borderLeft: `4px solid ${colors.yellowAccent[500]}` },
+          "& .user": { borderLeft: `4px solid ${colors.blueAccent[500]}` }
         }}
       >
         <DataGrid
-          rows={users}
+          rows={usersData}
           columns={columns}
-          components={{ Toolbar: GridToolbar }}
+          components={{ 
+            Toolbar: GridToolbar,
+            DetailPanelExpandIcon: ExpandMoreIcon,
+          }}
           loading={loading}
+          filterModel={filterModel}
+          onFilterModelChange={setFilterModel}
           getRowId={(row) => row.id || row._id || Math.random().toString(36).substr(2, 9)}
+          getRowClassName={(params) => `row-${params.row.role}`}
+          getDetailPanelContent={({ row }) => (
+            <Box sx={{ p: 3 }}>
+              <Typography variant="h6">Détails de l'utilisateur</Typography>
+              <pre style={{ 
+                backgroundColor: colors.primary[700],
+                padding: '10px',
+                borderRadius: '4px'
+              }}>
+                {JSON.stringify(row, null, 2)}
+              </pre>
+            </Box>
+          )}
+          getDetailPanelHeight={() => 'auto'}
           disableSelectionOnClick
           density="compact"
           pageSize={10}
@@ -216,6 +418,69 @@ const UsersDataGrid = () => {
           }}
         />
       </Box>
+
+      {/* Modal d'édition */}
+      <Dialog
+        open={editModalOpen}
+        onClose={handleCancelEdit}
+        aria-labelledby="edit-dialog-title"
+        maxWidth="sm"
+        fullWidth
+      >
+        <DialogTitle id="edit-dialog-title">
+          Modifier l'utilisateur
+        </DialogTitle>
+        <DialogContent>
+          <Grid container spacing={2} sx={{ mt: 1 }}>
+            <Grid item xs={12}>
+              <TextField
+                fullWidth
+                label="Nom d'utilisateur"
+                value={editFormData.username}
+                onChange={(e) => handleEditFormChange('username', e.target.value)}
+                variant="outlined"
+              />
+            </Grid>
+            <Grid item xs={12}>
+              <TextField
+                fullWidth
+                label="Email"
+                type="email"
+                value={editFormData.email}
+                onChange={(e) => handleEditFormChange('email', e.target.value)}
+                variant="outlined"
+              />
+            </Grid>
+            <Grid item xs={12}>
+              <FormControl fullWidth>
+                <InputLabel>Rôle</InputLabel>
+                <Select
+                  value={editFormData.role}
+                  onChange={(e) => handleEditFormChange('role', e.target.value)}
+                  label="Rôle"
+                >
+                  <MenuItem value="admin">Administrateur</MenuItem>
+                  <MenuItem value="moderator">Agent de surveillance</MenuItem>
+                  <MenuItem value="user">Utilisateur</MenuItem>
+                </Select>
+              </FormControl>
+            </Grid>
+          </Grid>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={handleCancelEdit} color="primary">
+            Annuler
+          </Button>
+          <Button 
+            onClick={handleConfirmEdit} 
+            color="secondary" 
+            variant="contained"
+            disabled={loading}
+          >
+            {loading ? 'Modification...' : 'Modifier'}
+          </Button>
+        </DialogActions>
+      </Dialog>
 
       {/* Dialogue de confirmation pour la suppression */}
       <Dialog
@@ -241,7 +506,7 @@ const UsersDataGrid = () => {
           </Button>
         </DialogActions>
       </Dialog>
-    </>
+    </Box>
   );
 };
 

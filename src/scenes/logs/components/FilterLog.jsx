@@ -75,25 +75,41 @@ const LogFilterPanel = ({
     >
       <Grid container spacing={2}>
         {/* Sélection du fichier de logs */}
-        <Grid item xs={12} md={4}>
-          <FormControl fullWidth>
-            <InputLabel id="log-file-label">Fichier de logs</InputLabel>
-            <Select
-              labelId="log-file-label"
-              id="log-file"
-              value={filters.logFile ? (typeof filters.logFile === 'object' ? filters.logFile.name : filters.logFile) : ''}
-              label="Fichier de logs"
-              onChange={handleLogFileChange}
-              disabled={loading}
-            >
-              {logFiles.map((file) => (
-                <MenuItem key={file.name} value={file.name}>
-                  {file.name}
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
-        </Grid>
+        <Grid item xs={12} md={4} sx={{ minWidth: 250 }}>
+  <FormControl fullWidth variant="outlined" sx={{ minWidth: 250 }}>
+    <InputLabel shrink id="log-file-label">Fichier de logs</InputLabel>
+    <Select
+      labelId="log-file-label"
+      id="log-file"
+      value={filters.logFile ? (typeof filters.logFile === 'object' ? filters.logFile.name : filters.logFile) : ''}
+      onChange={handleLogFileChange}
+      label="Fichier de logs"
+      displayEmpty
+      disabled={loading}
+      sx={{
+        minWidth: 250,
+        "& .MuiSelect-select": {
+          whiteSpace: "nowrap",
+          overflow: "hidden",
+          textOverflow: "ellipsis",
+          color: filters.logFile ? "inherit" : "#aaa"
+        }
+      }}
+    >
+      <MenuItem disabled value="">
+        <em>Sélectionner un fichier</em>
+      </MenuItem>
+      {logFiles.map((file) => (
+        <MenuItem key={file.name} value={file.name}>
+          {file.name}
+        </MenuItem>
+      ))}
+    </Select>
+  </FormControl>
+</Grid>
+
+
+
         
         {/* Type de filtre temporel */}
         <Grid item xs={12} md={2}>

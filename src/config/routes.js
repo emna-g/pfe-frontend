@@ -1,20 +1,28 @@
 import { Navigate, useLocation } from "react-router-dom";
+import { Box } from "@mui/material";
+
+// Layout
+import Sidebar from "../components/layout/Sidebar.jsx";
+import Topbar from "../components/layout/Topbar.jsx";
+
+// Pages publiques
+import Login from "../scenes/auth/Login.jsx";
+
+// Pages protégées
 import Dashboard from "../scenes/dashboard/index.jsx";
 import Invoices from "../scenes/invoices/index.jsx";
 import Form from "../scenes/utilisateur/components/UserForm.jsx";
-import Login from "../scenes/auth/Login.jsx";
 import SiteForm from "../scenes/logs/gestion/siteform.jsx";
 import Listlog from "../scenes/logs/gestion/listlog.jsx";
-import { Box } from "@mui/material";
-import Sidebar from "../components/layout/Sidebar.jsx";
-import Topbar from "../components/layout/Topbar.jsx";
 import Logs from "../scenes/logs/index.jsx";
 import Utilisateur from "../scenes/utilisateur/components/Users.jsx";
 import AlertRulesDataGrid from "../scenes/rules/components/AlertRulesDataGrid.jsx";
 import AlertRuleForm from "../scenes/rules/components/AlertRuleForm.jsx";
-// Composant pour les routes protégées(verifier si qq un est authéntifié)
+
+
+// 🔐 Route de base : vérifier que l'utilisateur est connecté
 export const ProtectedRoute = ({ children }) => {
-  const token = localStorage.getItem("token"); // ← Vérifiez le token
+  const token = localStorage.getItem("token");
   const location = useLocation();
 
   if (!token) {
@@ -24,7 +32,30 @@ export const ProtectedRoute = ({ children }) => {
   return children;
 };
 
-// Composant pour les autres pages protégées+affichage principal
+// 🔐 Route avec contrôle de rôle
+export const RoleProtectedRoute = ({ children, allowedRoles }) => {
+  const token = localStorage.getItem("token");
+  const location = useLocation();
+
+  if (!token) {
+    return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+
+  try {
+    const decoded = JSON.parse(atob(token.split('.')[1]));
+    const userRole = decoded.role;
+
+    if (!allowedRoles.includes(userRole)) {
+      return <Navigate to="/dashboard" replace />; // simple redirection discrète
+    }
+
+    return children;
+  } catch {
+    return <Navigate to="/login" replace />;
+  }
+};
+
+// 💻 Layout des pages privées (Sidebar + Topbar + contenu)
 export const ProtectedPageLayout = ({ isSidebar, setIsSidebar, component: Component }) => {
   return (
     <>
@@ -39,152 +70,147 @@ export const ProtectedPageLayout = ({ isSidebar, setIsSidebar, component: Compon
   );
 };
 
-// Configuration des routes(les components qui s'envoient à routesConfig)
+// 📌 Configuration complète des routes
 export const routesConfig = (isSidebar, setIsSidebar) => [
-  // Routes publiques
+  // Page de connexion
   {
     path: "/",
     element: <Login />
   },
-  
-  
-  // Routes protégées
+
+  // Dashboard (tous rôles)
   {
     path: "/dashboard",
     element: (
       <ProtectedRoute>
-        <ProtectedPageLayout 
-          isSidebar={isSidebar} 
+        <ProtectedPageLayout
+          isSidebar={isSidebar}
           setIsSidebar={setIsSidebar}
           component={Dashboard}
         />
       </ProtectedRoute>
     )
   },
+
+  // Alertes (admin uniquement)
   {
-    path: "*",
-    element: <Navigate to="/" replace />
-  },
-  {
-    path: '/alert-rules',
+    path: "/alert-rules",
     element: (
-      <ProtectedRoute>
-        <ProtectedPageLayout 
-          isSidebar={isSidebar} 
+      <RoleProtectedRoute allowedRoles={["admin"]}>
+        <ProtectedPageLayout
+          isSidebar={isSidebar}
           setIsSidebar={setIsSidebar}
           component={AlertRulesDataGrid}
         />
-      </ProtectedRoute>
+      </RoleProtectedRoute>
     )
   },
   {
-    path: '/alert-rules/add',
+    path: "/alert-rules/add",
     element: (
-      <ProtectedRoute>
-        <ProtectedPageLayout 
-          isSidebar={isSidebar} 
+      <RoleProtectedRoute allowedRoles={["admin"]}>
+        <ProtectedPageLayout
+          isSidebar={isSidebar}
           setIsSidebar={setIsSidebar}
           component={AlertRuleForm}
         />
-      </ProtectedRoute>
+      </RoleProtectedRoute>
     )
   },
   {
-    path: '/alert-rules/edit/:ruleId',
+    path: "/alert-rules/edit/:ruleId",
     element: (
-      <ProtectedRoute>
-        <ProtectedPageLayout 
-          isSidebar={isSidebar} 
+      <RoleProtectedRoute allowedRoles={["admin"]}>
+        <ProtectedPageLayout
+          isSidebar={isSidebar}
           setIsSidebar={setIsSidebar}
           component={AlertRuleForm}
         />
-      </ProtectedRoute>
+      </RoleProtectedRoute>
     )
   },
+
+  // Utilisateur (admin uniquement)
   {
     path: "/utilisateur",
     element: (
-      <ProtectedRoute>
-        <ProtectedPageLayout 
-          isSidebar={isSidebar} 
+      <RoleProtectedRoute allowedRoles={["admin"]}>
+        <ProtectedPageLayout
+          isSidebar={isSidebar}
           setIsSidebar={setIsSidebar}
           component={Utilisateur}
         />
-      </ProtectedRoute>
-    )
-  },
-  {
-    path: "/logs",
-    element: (
-      <ProtectedRoute>
-        <ProtectedPageLayout 
-          isSidebar={isSidebar} 
-          setIsSidebar={setIsSidebar}
-          component={Logs}
-        />
-      </ProtectedRoute>
-    )
-  },
-  {
-    path: "/invoices",
-    element: (
-      <ProtectedRoute>
-        <ProtectedPageLayout 
-          isSidebar={isSidebar} 
-          setIsSidebar={setIsSidebar}
-          component={Invoices}
-        />
-      </ProtectedRoute>
+      </RoleProtectedRoute>
     )
   },
   {
     path: "/userform",
     element: (
-      <ProtectedRoute>
-        <ProtectedPageLayout 
-          isSidebar={isSidebar} 
+      <RoleProtectedRoute allowedRoles={["admin"]}>
+        <ProtectedPageLayout
+          isSidebar={isSidebar}
           setIsSidebar={setIsSidebar}
           component={Form}
         />
-      </ProtectedRoute>
+      </RoleProtectedRoute>
     )
   },
+
+  // Logs (admin + agent)
   {
-    path: "/Users",
+    path: "/logs",
     element: (
-      <ProtectedRoute>
-        <ProtectedPageLayout 
-          isSidebar={isSidebar} 
+      <RoleProtectedRoute allowedRoles={["admin", "agent"]}>
+        <ProtectedPageLayout
+          isSidebar={isSidebar}
           setIsSidebar={setIsSidebar}
-          component={Utilisateur}
+          component={Logs}
         />
-      </ProtectedRoute>
-    )
-  },
-  {
-    path: "/siteform",
-    element: (
-      <ProtectedRoute>
-        <ProtectedPageLayout 
-          isSidebar={isSidebar} 
-          setIsSidebar={setIsSidebar}
-          component={SiteForm}
-        />
-      </ProtectedRoute>
+      </RoleProtectedRoute>
     )
   },
   {
     path: "/listlog",
     element: (
-      <ProtectedRoute>
-        <ProtectedPageLayout 
-          isSidebar={isSidebar} 
+      <RoleProtectedRoute allowedRoles={["admin", "agent"]}>
+        <ProtectedPageLayout
+          isSidebar={isSidebar}
           setIsSidebar={setIsSidebar}
           component={Listlog}
         />
-      </ProtectedRoute>
+      </RoleProtectedRoute>
     )
   },
-  // Redirection pour les URLs inconnues (optionnel)
-  
+  {
+    path: "/siteform",
+    element: (
+      <RoleProtectedRoute allowedRoles={["admin", "agent"]}>
+        <ProtectedPageLayout
+          isSidebar={isSidebar}
+          setIsSidebar={setIsSidebar}
+          component={SiteForm}
+        />
+      </RoleProtectedRoute>
+    )
+  },
+
+  // Factures (admin + agent)
+  {
+    path: "/invoices",
+    element: (
+      <RoleProtectedRoute allowedRoles={["admin", "agent"]}>
+        <ProtectedPageLayout
+          isSidebar={isSidebar}
+          setIsSidebar={setIsSidebar}
+          component={Invoices}
+        />
+      </RoleProtectedRoute>
+    )
+  },
+
+  // Redirection fallback
+  {
+    path: "*",
+    element: <Navigate to="/" replace />
+  }
 ];

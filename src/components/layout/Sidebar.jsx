@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Sidebar, Menu, MenuItem } from "react-pro-sidebar";
 import { Box, IconButton, Typography, useTheme } from "@mui/material";
 import { Link } from "react-router-dom";
@@ -41,13 +41,135 @@ const Item = ({ title, to, icon, selected, setSelected, isCollapsed }) => {
   );
 };
 
-
+// Fonction utilitaire pour décoder le JWT
+const decodeJWT = (token) => {
+  try {
+    const base64Url = token.split('.')[1];
+    const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+    const jsonPayload = decodeURIComponent(
+      atob(base64)
+        .split('')
+        .map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
+        .join('')
+    );
+    return JSON.parse(jsonPayload);
+  } catch (error) {
+    console.error('Erreur lors du décodage du JWT:', error);
+    return null;
+  }
+};
 
 const MySidebar = () => {
   const theme = useTheme();
   const colors = tokens(theme.palette.mode);
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [selected, setSelected] = useState("Dashboard");
+  const [userName, setUserName] = useState("Utilisateur");
+  const [userRole, setUserRole] = useState(null); // Nouvel état pour le rôle
+
+  // Effet pour récupérer le nom d'utilisateur et le rôle depuis le JWT
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+    
+    if (token) {
+      const decoded = decodeJWT(token);
+      
+      if (decoded) {
+        if (decoded.username) {
+          console.log('Username trouvé:', decoded.username);
+          setUserName(decoded.username);
+        }
+        
+        if (decoded.role) {
+          console.log('Role trouvé:', decoded.role);
+          setUserRole(decoded.role);
+        }
+      } else {
+        console.log('Aucune donnée trouvée dans le JWT:', decoded);
+      }
+    }
+  }, []);
+
+  // Fonction pour déterminer quels éléments afficher selon le rôle
+  const getMenuItems = () => {
+    const commonItems = [
+      {
+        title: "Dashboard",
+        to: "/dashboard",
+        icon: <DashboardOutlinedIcon />,
+        roles: ['admin', 'agent', 'user'] // Accessible à tous
+      }
+    ];
+
+    const roleBasedItems = {
+      admin: [
+        {
+          title: "Tableau des événements",
+          to: "/logs",
+          icon: <ArticleOutlinedIcon />,
+        },
+        {
+          title: "Alertes",
+          to: "/invoices",
+          icon: <NotificationsActiveOutlinedIcon />,
+        },
+        {
+          title: "Liste des comptes",
+          to: "/Utilisateur",
+          icon: <PeopleOutlinedIcon />,
+        },
+        {
+          title: "Gérer compte",
+          to: "/userform",
+          icon: <PersonOutlinedIcon />,
+        },
+        {
+          title: "Liste des logs",
+          to: "/listlog",
+          icon: <ListAltOutlinedIcon />,
+        },
+        {
+          title: "Gérer log",
+          to: "/siteform",
+          icon: <ManageSearchOutlinedIcon />,
+        },
+        {
+          title: "Gérer règles",
+          to: "/alert-rules",
+          icon: <ManageSearchOutlinedIcon />,
+        }
+      ],
+      agent: [
+        {
+          title: "Tableau des événements",
+          to: "/logs",
+          icon: <ArticleOutlinedIcon />,
+        },
+        {
+          title: "Alertes actives",
+          to: "/invoices",
+          icon: <NotificationsActiveOutlinedIcon />,
+        },
+        
+
+      ],
+      user: [
+        {
+          title: "Mes alertes",
+          to: "/my-alerts",
+          icon: <NotificationsActiveOutlinedIcon />,
+        },
+        {
+          title: "Mon profil",
+          to: "/profile",
+          icon: <PersonOutlinedIcon />,
+        }
+      ]
+    };
+
+    // Retourner les éléments communs + les éléments spécifiques au rôle
+    return [...commonItems, ...(roleBasedItems[userRole] || [])];
+  };
 
   return (
     <Box
@@ -94,101 +216,60 @@ const MySidebar = () => {
           </MenuItem>
 
           {!isCollapsed && (
-  <Box
-    display="flex"
-    flexDirection="column"
-    alignItems="center"
-    justifyContent="center"
-    p="16px"
-    mb="20px"
-    sx={{
-      borderBottom: `1px solid ${colors.grey[400]}`,
-      borderRadius: "8px",
-    }}
-  >
-    <AccountCircleIcon sx={{ fontSize: 60, color: colors.grey[100] }} />
-    <Typography
-      variant="h4"
-      fontWeight="bold"
-      color={colors.grey[100]}
-      mt="10px"
-    >
-      Slim
-    </Typography>
-   
-  </Box>
-)}
-
+            <Box
+              display="flex"
+              flexDirection="column"
+              alignItems="center"
+              justifyContent="center"
+              p="16px"
+              mb="20px"
+              sx={{
+                borderBottom: `1px solid ${colors.grey[400]}`,
+                borderRadius: "8px",
+              }}
+            >
+              <AccountCircleIcon sx={{ fontSize: 60, color: colors.grey[100] }} />
+              <Typography
+                variant="h4"
+                fontWeight="bold"
+                color={colors.grey[100]}
+                mt="10px"
+              >
+                {userName}
+              </Typography>
+              {/* Afficher le rôle sous le nom */}
+              {userRole && (
+                <Typography
+                  variant="body2"
+                  color={colors.grey[300]}
+                  mt="5px"
+                  sx={{ 
+                    textTransform: 'capitalize',
+                    fontSize: '12px',
+                    opacity: 0.8
+                  }}
+                >
+                  {userRole === 'admin' ? 'Administrateur' : 
+                   userRole === 'agent' ? 'Agent de surveillance' : 
+                   'Utilisateur'}
+                </Typography>
+              )}
+            </Box>
+          )}
 
           <Box paddingLeft={isCollapsed ? undefined : "10%"}>
-          <Item
-             title="Dashboard"
-             to="/dashboard"
-             icon={<DashboardOutlinedIcon />}
-             selected={selected}
-             setSelected={setSelected}
-             isCollapsed={isCollapsed}
-          />
-            <Item
-              title="Tableau des événements"
-              to="/logs"
-              icon={<ArticleOutlinedIcon />}
-              selected={selected}
-              setSelected={setSelected}
-              isCollapsed={isCollapsed}
-            />
-            <Item
-              title="Alertes"
-              to="/invoices"
-              icon={<NotificationsActiveOutlinedIcon />}
-              selected={selected}
-              setSelected={setSelected}
-              isCollapsed={isCollapsed}
-            />
-
-            <Item
-              title="Liste des comptes"
-              to="/Utilisateur"
-              icon={<PeopleOutlinedIcon />}
-              selected={selected}
-              setSelected={setSelected}
-              isCollapsed={isCollapsed}
-            />
-            <Item
-              title="Gérer compte"
-              to="/userform"
-              icon={<PersonOutlinedIcon />}
-              selected={selected}
-              setSelected={setSelected}
-              isCollapsed={isCollapsed}
-            />
-            
-            <Item
-              title="Liste des logs"
-              to="/listlog"
-              icon={<ListAltOutlinedIcon />}
-              selected={selected}
-              setSelected={setSelected}
-              isCollapsed={isCollapsed}
-            />
-             <Item
-              title="Gérer log"
-              to="/siteform"
-              icon={<ManageSearchOutlinedIcon />}
-              selected={selected}
-              setSelected={setSelected}
-              isCollapsed={isCollapsed}
-            />
-            <Item
-              title="Gérer règles"
-              to="/alert-rules"
-              icon={<ManageSearchOutlinedIcon />}
-              selected={selected}
-              setSelected={setSelected}
-              isCollapsed={isCollapsed}
-            />
-
-
+            {/* Générer les éléments du menu selon le rôle */}
+            {getMenuItems().map((item, index) => (
+              <Item
+                key={index}
+                title={item.title}
+                to={item.to}
+                icon={item.icon}
+                selected={selected}
+                setSelected={setSelected}
+                isCollapsed={isCollapsed}
+              />
+            ))}
           </Box>
         </Menu>
       </Sidebar>

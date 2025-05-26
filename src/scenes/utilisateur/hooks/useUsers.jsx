@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import UserService from '../../../services/userService';
 import AuthService from '../../../services/authService';
 
 /**
@@ -19,7 +20,7 @@ const useUsers = () => {
     setLoading(true);
     setError(null);
     try {
-      const data = await AuthService.getUsers();
+      const data = await UserService.getUsers();
       setUsers(data);
     } catch (err) {
       setError(err.response?.data?.message || 'Erreur lors du chargement des utilisateurs');
@@ -28,7 +29,7 @@ const useUsers = () => {
       setLoading(false);
     }
   }, []);
-
+  
   /**
    * Charge un utilisateur spécifique par son ID
    * @param {string} userId - ID de l'utilisateur à charger
@@ -37,7 +38,7 @@ const useUsers = () => {
     setLoading(true);
     setError(null);
     try {
-      const data = await AuthService.getUserById(userId);
+      const data = await UserService.getUserById(userId);
       setCurrentUser(data);
       return data;
     } catch (err) {
@@ -58,8 +59,23 @@ const useUsers = () => {
     setLoading(true);
     setError(null);
     try {
-      const newUser = await AuthService.createUser(userData);
-      setUsers(prevUsers => [...prevUsers, newUser]);
+      console.log("Création de l'utilisateur avec les données:", userData);
+      const newUser = await UserService.createUser(userData);
+      
+      // Mise à jour correcte de la liste des utilisateurs
+      setUsers(prevUsers => {
+        if (Array.isArray(prevUsers)) {
+          return [...prevUsers, newUser];
+        } else if (prevUsers && prevUsers.data && Array.isArray(prevUsers.data)) {
+          return {
+            ...prevUsers,
+            data: [...prevUsers.data, newUser]
+          };
+        } else {
+          return { data: [newUser] };
+        }
+      });
+      
       return newUser;
     } catch (err) {
       setError(err.response?.data?.message || "Erreur lors de la création de l'utilisateur");
@@ -80,14 +96,24 @@ const useUsers = () => {
     setLoading(true);
     setError(null);
     try {
-      const updatedUser = await AuthService.updateUser(userId, userData);
+      const updatedUser = await UserService.updateUser(userId, userData);
       
       // Mettre à jour la liste des utilisateurs
-      setUsers(prevUsers => 
-        prevUsers.map(user => 
-          user.id === userId ? updatedUser : user
-        )
-      );
+      setUsers(prevUsers => {
+        if (Array.isArray(prevUsers)) {
+          return prevUsers.map(user => 
+            user.id === userId ? updatedUser : user
+          );
+        } else if (prevUsers && prevUsers.data && Array.isArray(prevUsers.data)) {
+          return {
+            ...prevUsers,
+            data: prevUsers.data.map(user => 
+              user.id === userId ? updatedUser : user
+            )
+          };
+        }
+        return prevUsers;
+      });
       
       // Mettre à jour l'utilisateur courant si c'est celui qui est modifié
       if (currentUser && currentUser.id === userId) {
@@ -113,11 +139,26 @@ const useUsers = () => {
     setLoading(true);
     setError(null);
     try {
-      await AuthService.deleteUser(userId);
+      await UserService.deleteUser(userId);
+      console.log(`Utilisateur ${userId} supprimé avec succès`);
       
-      // Supprimer l'utilisateur de la liste
-      setUsers(prevUsers => prevUsers.filter(user => user.id !== userId));
-      
+      // Retirer l'utilisateur de la liste - CORRECTION ICI
+      setUsers(prevUsers => {
+        // Si users est un array direct
+        if (Array.isArray(prevUsers)) {
+          return prevUsers.filter(user => user.id !== userId);
+        }
+        // Si users est un objet avec une propriété data
+        else if (prevUsers && prevUsers.data && Array.isArray(prevUsers.data)) {
+          return {
+            ...prevUsers,
+            data: prevUsers.data.filter(user => user.id !== userId)
+          };
+        }
+        // Cas par défaut
+        return prevUsers;
+      });
+
       // Réinitialiser l'utilisateur courant s'il vient d'être supprimé
       if (currentUser && currentUser.id === userId) {
         setCurrentUser(null);
