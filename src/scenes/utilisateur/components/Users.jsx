@@ -172,11 +172,12 @@ const UsersDataGrid = () => {
 
   const handleConfirmEdit = async () => {
     if (userToEdit) {
-      const success = await updateUser(userToEdit.id, editFormData);
+      const success = await updateUser(userToEdit.id, editFormData); // ou updateUserWithRefresh
       if (success) {
         setEditModalOpen(false);
         setUserToEdit(null);
         setEditFormData({ username: '', email: '', role: '' });
+        // La liste sera automatiquement mise à jour
       }
     }
   };
@@ -189,7 +190,7 @@ const UsersDataGrid = () => {
 
   // Gestion de la création
   const handleCreateClick = () => {
-    navigate('/users/add');
+    navigate('/userform');
   };
 
   // Colonnes du DataGrid
@@ -215,7 +216,7 @@ const UsersDataGrid = () => {
           label={params.value}
           color={
             params.value === 'admin' ? 'success' :
-            params.value === 'moderator' ? 'warning' : 'info'
+            params.value === 'agent' ? 'warning' : 'info'
           }
           variant="outlined"
         />
@@ -313,13 +314,33 @@ const UsersDataGrid = () => {
   return (
     <Box m="20px">
       <Box display="flex" justifyContent="space-between" alignItems="center" mb="15px">
-        <Typography
-          variant="h2"
-          color={colors.grey[100]}
-          fontWeight="bold"
-        >
-          UTILISATEURS
-        </Typography>
+        {/* Container pour le filtre à gauche */}
+        <Box display="flex" gap={2} alignItems="center">
+          <Typography
+            variant="h2"
+            color={colors.grey[100]}
+            fontWeight="bold"
+          >
+            
+          </Typography>
+          
+          <FormControl sx={{ minWidth: 200 }}>
+            <InputLabel>Filtrer par rôle</InputLabel>
+            <Select
+              value={filterModel.items[0].value}
+              onChange={(e) => setFilterModel({
+                items: [{ ...filterModel.items[0], value: e.target.value }]
+              })}
+              label="Filtrer par rôle"
+            >
+              <MenuItem value="">Tous les rôles</MenuItem>
+              <MenuItem value="admin">Administrateur</MenuItem>
+              <MenuItem value="agent">Agent de surveillance</MenuItem>
+            </Select>
+          </FormControl>
+        </Box>
+        
+        {/* Bouton à droite */}
         <Button
           variant="contained"
           color="secondary"
@@ -329,23 +350,6 @@ const UsersDataGrid = () => {
         >
           Créer un utilisateur
         </Button>
-      </Box>
-
-      <Box display="flex" gap={2} mb={2}>
-        <FormControl sx={{ minWidth: 200 }}>
-          <InputLabel>Filtrer par rôle</InputLabel>
-          <Select
-            value={filterModel.items[0].value}
-            onChange={(e) => setFilterModel({
-              items: [{ ...filterModel.items[0], value: e.target.value }]
-            })}
-            label="Filtrer par rôle"
-          >
-            <MenuItem value="">Tous les rôles</MenuItem>
-            <MenuItem value="admin">Administrateur</MenuItem>
-            <MenuItem value="moderator">Agent de surveillance</MenuItem>
-          </Select>
-        </FormControl>
       </Box>
 
       <Box
@@ -460,8 +464,7 @@ const UsersDataGrid = () => {
                   label="Rôle"
                 >
                   <MenuItem value="admin">Administrateur</MenuItem>
-                  <MenuItem value="moderator">Agent de surveillance</MenuItem>
-                  <MenuItem value="user">Utilisateur</MenuItem>
+                  <MenuItem value="agent">Agent de surveillance</MenuItem>
                 </Select>
               </FormControl>
             </Grid>

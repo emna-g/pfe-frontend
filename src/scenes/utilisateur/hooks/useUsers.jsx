@@ -96,39 +96,33 @@ const useUsers = () => {
     setLoading(true);
     setError(null);
     try {
+      console.log('🔄 Début mise à jour utilisateur:', userId, userData);
+      
       const updatedUser = await UserService.updateUser(userId, userData);
-      
-      // Mettre à jour la liste des utilisateurs
-      setUsers(prevUsers => {
-        if (Array.isArray(prevUsers)) {
-          return prevUsers.map(user => 
-            user.id === userId ? updatedUser : user
-          );
-        } else if (prevUsers && prevUsers.data && Array.isArray(prevUsers.data)) {
-          return {
-            ...prevUsers,
-            data: prevUsers.data.map(user => 
-              user.id === userId ? updatedUser : user
-            )
-          };
+      console.log('✅ Réponse service:', updatedUser);
+  
+      if (updatedUser && updatedUser.success) {
+        // Recharger toutes les données pour être sûr de la synchronisation
+        await fetchUsers();
+        
+        // Mettre à jour l'utilisateur courant si c'est celui qui est modifié
+        if (currentUser && currentUser.id === userId) {
+          setCurrentUser(prev => ({ ...prev, ...userData }));
         }
-        return prevUsers;
-      });
-      
-      // Mettre à jour l'utilisateur courant si c'est celui qui est modifié
-      if (currentUser && currentUser.id === userId) {
-        setCurrentUser(updatedUser);
+  
+        console.log('✅ Données rechargées avec succès');
+        return true;
+      } else {
+        throw new Error(updatedUser?.message || 'Erreur lors de la mise à jour');
       }
-      
-      return updatedUser;
     } catch (err) {
-      setError(err.response?.data?.message || `Erreur lors de la mise à jour de l'utilisateur ${userId}`);
-      console.error(`Erreur lors de la mise à jour de l'utilisateur ${userId}:`, err);
-      return null;
+      console.error(`💥 Erreur lors de la mise à jour de l'utilisateur ${userId}:`, err);
+      setError(err.response?.data?.message || err.message || `Erreur technique lors de la mise à jour de l'utilisateur`);
+      return false;
     } finally {
       setLoading(false);
     }
-  }, [currentUser]);
+  }, [currentUser, fetchUsers]);
 
   /**
    * Supprime un utilisateur par son ID

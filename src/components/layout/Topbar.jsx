@@ -19,8 +19,8 @@ const Topbar = () => {
     "/dashboard": "Tableau de bord",
     "/logs": "Tableau des événements",
     "/invoices": "Alertes",
-    "/Utilisateur": "Liste des comptes",
-    "/userform": "Gérer compte",
+    "/Utilisateur": "Gérer compte",
+    "/UserForm": "Créer compte",
     "/listlog": "Liste des logs",
     "/siteform": "Gérer log",
   };
