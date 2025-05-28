@@ -201,88 +201,111 @@ const AlertRuleForm = () => {
     }));
   };
 
-  const transformToKibanaRule = () => {
-    console.log("ruletype", ruleType);
-    const baseRule = {
-      name: commonFields.name,
-      tags: commonFields.tags,
-      consumer: ruleType === '.es-query' ? 'stackAlerts' : 'alerts',
-      schedule: { interval: '1m' },
-      rule_type_id: ruleType,
-      actions: commonFields.notificationChannels.map(channel => ({
+const transformToKibanaRule = () => {
+  const baseRule = {
+    name: commonFields.name,
+    tags: commonFields.tags,
+    consumer: ruleType === '.es-query' ? 'stackAlerts' : 'alerts',
+    schedule: { interval: '1m' },
+    rule_type_id: ruleType,
+    actions: commonFields.notificationChannels.map(channel => {
+      const isMonitorix = channel === '1baa873e-8e07-4495-9af0-592a8e9d6822';
+      return {
         group: getActionGroup(ruleType),
         id: channel,
-        params: {
-          message: getActionMessage(ruleType, commonFields.name),
-          subject: 'Alert',
-          to: ['ihebroom10@gmail.com']
-        },
+        params: isMonitorix
+          ? {
+              documents: [
+                {
+                  alertName: commonFields.name,
+                  message: `Alerte détectée pour la règle ${commonFields.name}`,
+                  timestamp: new Date().toISOString(),
+                  severity: commonFields.severity,
+                  isRead: false,
+                  readBy: null,
+                  readAt: null,
+                  rule: {
+                    type: 'threshold',
+                    name: commonFields.name
+                  },
+                  event: {
+                    kind: 'signal'
+                  }
+                }
+              ]
+            }
+          : {
+              message: getActionMessage(ruleType, commonFields.name),
+              subject: 'Alert',
+              to: ['ihebroom10@gmail.com']
+            },
         frequency: {
           notify_when: 'onActionGroupChange',
           throttle: null,
           summary: false
         }
-      })),
-      alert_delay: {
-        active: 1
-      },
-    };
-
-    let params = {};
-    switch(ruleType) {
-      case '.es-query':
-        params = {
-          searchType: 'esQuery',
-          esQuery: typeSpecificFields.esQuery.esQuery,
-          index: typeSpecificFields.esQuery.index,
-          timeField: typeSpecificFields.esQuery.timeField,
-          threshold: typeSpecificFields.esQuery.threshold,
-          thresholdComparator: typeSpecificFields.esQuery.thresholdComparator,
-          timeWindowSize: typeSpecificFields.esQuery.timeWindowSize,
-          timeWindowUnit: typeSpecificFields.esQuery.timeWindowUnit,
-          aggType: typeSpecificFields.esQuery.aggType,
-          groupBy: typeSpecificFields.esQuery.groupBy,
-          termSize: typeSpecificFields.esQuery.termSize,
-          excludeHitsFromPreviousRun: typeSpecificFields.esQuery.excludeHitsFromPreviousRun,
-          sourceFields: typeSpecificFields.esQuery.sourceFields
-        };
-        break;
-
-      case '.index-threshold':
-        params = {
-          index: typeSpecificFields.indexThreshold.index,
-          timeField: typeSpecificFields.indexThreshold.timeField,
-          aggType: typeSpecificFields.indexThreshold.aggType,
-          threshold: typeSpecificFields.indexThreshold.threshold,
-          thresholdComparator: typeSpecificFields.indexThreshold.thresholdComparator,
-          timeWindowSize: typeSpecificFields.indexThreshold.timeWindowSize,
-          timeWindowUnit: typeSpecificFields.indexThreshold.timeWindowUnit,
-          groupBy: typeSpecificFields.indexThreshold.groupBy
-        };
-        if (typeSpecificFields.indexThreshold.aggType !== 'count') {
-          params.aggField = typeSpecificFields.indexThreshold.aggField;
-        }
-        break;
-
-      case 'logs.alert.document.count':
-        params = {
-          logView: typeSpecificFields.logsThreshold.logView,
-          count: typeSpecificFields.logsThreshold.count,
-          criteria: typeSpecificFields.logsThreshold.criteria,
-          timeSize: typeSpecificFields.logsThreshold.timeSize,
-          timeUnit: typeSpecificFields.logsThreshold.timeUnit
-        };
-        break;
-
-      default:
-        params = {};
-    }
-
-    return {
-      ...baseRule,
-      params
-    };
+      };
+    }),
+    alert_delay: {
+      active: 1
+    },
   };
+
+  let params = {};
+  switch(ruleType) {
+    case '.es-query':
+      params = {
+        searchType: 'esQuery',
+        esQuery: typeSpecificFields.esQuery.esQuery,
+        index: typeSpecificFields.esQuery.index,
+        timeField: typeSpecificFields.esQuery.timeField,
+        threshold: typeSpecificFields.esQuery.threshold,
+        thresholdComparator: typeSpecificFields.esQuery.thresholdComparator,
+        timeWindowSize: typeSpecificFields.esQuery.timeWindowSize,
+        timeWindowUnit: typeSpecificFields.esQuery.timeWindowUnit,
+        aggType: typeSpecificFields.esQuery.aggType,
+        groupBy: typeSpecificFields.esQuery.groupBy,
+        termSize: typeSpecificFields.esQuery.termSize,
+        excludeHitsFromPreviousRun: typeSpecificFields.esQuery.excludeHitsFromPreviousRun,
+        sourceFields: typeSpecificFields.esQuery.sourceFields
+      };
+      break;
+
+    case '.index-threshold':
+      params = {
+        index: typeSpecificFields.indexThreshold.index,
+        timeField: typeSpecificFields.indexThreshold.timeField,
+        aggType: typeSpecificFields.indexThreshold.aggType,
+        threshold: typeSpecificFields.indexThreshold.threshold,
+        thresholdComparator: typeSpecificFields.indexThreshold.thresholdComparator,
+        timeWindowSize: typeSpecificFields.indexThreshold.timeWindowSize,
+        timeWindowUnit: typeSpecificFields.indexThreshold.timeWindowUnit,
+        groupBy: typeSpecificFields.indexThreshold.groupBy
+      };
+      if (typeSpecificFields.indexThreshold.aggType !== 'count') {
+        params.aggField = typeSpecificFields.indexThreshold.aggField;
+      }
+      break;
+
+    case 'logs.alert.document.count':
+      params = {
+        logView: typeSpecificFields.logsThreshold.logView,
+        count: typeSpecificFields.logsThreshold.count,
+        criteria: typeSpecificFields.logsThreshold.criteria,
+        timeSize: typeSpecificFields.logsThreshold.timeSize,
+        timeUnit: typeSpecificFields.logsThreshold.timeUnit
+      };
+      break;
+
+    default:
+      params = {};
+  }
+
+  return {
+    ...baseRule,
+    params
+  };
+};
 
   // Helpers pour les actions
   const getActionGroup = (ruleType) => {
@@ -870,8 +893,7 @@ const AlertRuleForm = () => {
                         )}
                       >
                         <MenuItem value="680c9d91-fd7b-40b0-92c8-69743163ca91">Email</MenuItem>
-                        <MenuItem value="slack-connector">Slack</MenuItem>
-                        <MenuItem value="webhook-connector">Webhook</MenuItem>
+                        <MenuItem value="1baa873e-8e07-4495-9af0-592a8e9d6822">monitorix</MenuItem>
                       </Select>
                     </FormControl>
                   </Grid>

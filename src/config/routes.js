@@ -10,7 +10,7 @@ import Login from "../scenes/auth/Login.jsx";
 
 // Pages protégées
 import Dashboard from "../scenes/dashboard/index.jsx";
-import Invoices from "../scenes/invoices/index.jsx";
+import AlertsDataGrid from "../scenes/alert/components/Alerts.js";
 import Form from "../scenes/utilisateur/components/UserForm.jsx";
 import SiteForm from "../scenes/logs/gestion/siteform.jsx";
 import Listlog from "../scenes/logs/gestion/listlog.jsx";
@@ -196,13 +196,13 @@ export const routesConfig = (isSidebar, setIsSidebar) => [
 
   // Factures (admin + agent)
   {
-    path: "/invoices",
+    path: "/alerts",
     element: (
       <RoleProtectedRoute allowedRoles={["admin", "agent"]}>
         <ProtectedPageLayout
           isSidebar={isSidebar}
           setIsSidebar={setIsSidebar}
-          component={Invoices}
+          component={AlertsDataGrid}
         />
       </RoleProtectedRoute>
     )

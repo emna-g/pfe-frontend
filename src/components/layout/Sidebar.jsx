@@ -110,7 +110,7 @@ const MySidebar = () => {
         },
         {
           title: "Alertes",
-          to: "/invoices",
+          to: "/alerts",
           icon: <NotificationsActiveOutlinedIcon />,
         },
         {
