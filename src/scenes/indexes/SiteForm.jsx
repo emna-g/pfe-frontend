@@ -88,7 +88,7 @@ const SiteForm = () => {
       await createSite(apiData);
       resetForm();
       setSubmitSuccess(true);
-      setTimeout(() => navigate('/listlog'), 1500);
+      setTimeout(() => navigate('/listindexes'), 1500);
     } catch (err) {
       console.error('❌ Erreur complète:', err);
       setSubmitError(err.message || "Erreur lors de la création du site");
@@ -96,7 +96,7 @@ const SiteForm = () => {
   };
 
   const handleCancel = () => {
-    navigate('/listlog');
+    navigate('/listindexes');
   };
 
   const getTypeIcon = (type) => {

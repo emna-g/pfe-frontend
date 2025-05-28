@@ -11,9 +11,8 @@ import Login from "../scenes/auth/Login.jsx";
 // Pages protégées
 import Dashboard from "../scenes/dashboard/index.jsx";
 import AlertsDataGrid from "../scenes/alert/components/Alerts.js";
-import Form from "../scenes/utilisateur/components/UserForm.jsx";
-import SiteForm from "../scenes/logs/gestion/siteform.jsx";
-import Listlog from "../scenes/logs/gestion/listlog.jsx";
+import SiteForm from "../scenes/indexes/SiteForm.jsx";
+import ListIndexes from "../scenes/indexes/ListIndexes.jsx";
 
 import Logs from "../scenes/logs/index.jsx";
 import Utilisateur from "../scenes/utilisateur/components/Users.jsx";
@@ -133,6 +132,18 @@ export const routesConfig = (isSidebar, setIsSidebar) => [
 
   // Utilisateur (admin uniquement)
   {
+    path: "/listindexes",
+    element: (
+      <RoleProtectedRoute allowedRoles={["admin"]}>
+        <ProtectedPageLayout
+          isSidebar={isSidebar}
+          setIsSidebar={setIsSidebar}
+          component={ListIndexes}
+        />
+      </RoleProtectedRoute>
+    )
+  },
+  {
     path: "/utilisateur",
     element: (
       <RoleProtectedRoute allowedRoles={["admin"]}>
@@ -182,18 +193,7 @@ export const routesConfig = (isSidebar, setIsSidebar) => [
       </RoleProtectedRoute>
     )
   },
-  {
-    path: "/listlog",
-    element: (
-      <RoleProtectedRoute allowedRoles={["admin", "agent"]}>
-        <ProtectedPageLayout
-          isSidebar={isSidebar}
-          setIsSidebar={setIsSidebar}
-          component={Listlog}
-        />
-      </RoleProtectedRoute>
-    )
-  },
+
   {
     path: "/siteform",
     element: (

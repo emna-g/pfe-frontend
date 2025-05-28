@@ -128,7 +128,7 @@ const MySidebar = () => {
       
         {
           title: "Liste des logs",
-          to: "/listlog",
+          to: "/listindexes",
           icon: <ListAltOutlinedIcon />,
         },
         
