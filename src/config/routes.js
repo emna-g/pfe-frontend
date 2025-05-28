@@ -14,11 +14,12 @@ import AlertsDataGrid from "../scenes/alert/components/Alerts.js";
 import Form from "../scenes/utilisateur/components/UserForm.jsx";
 import SiteForm from "../scenes/logs/gestion/siteform.jsx";
 import Listlog from "../scenes/logs/gestion/listlog.jsx";
+
 import Logs from "../scenes/logs/index.jsx";
 import Utilisateur from "../scenes/utilisateur/components/Users.jsx";
 import AlertRulesDataGrid from "../scenes/rules/components/AlertRulesDataGrid.jsx";
 import AlertRuleForm from "../scenes/rules/components/AlertRuleForm.jsx";
-
+import UserForm from "../scenes/utilisateur/components/UserForm.jsx";
 
 // 🔐 Route de base : vérifier que l'utilisateur est connecté
 export const ProtectedRoute = ({ children }) => {
@@ -150,7 +151,19 @@ export const routesConfig = (isSidebar, setIsSidebar) => [
         <ProtectedPageLayout
           isSidebar={isSidebar}
           setIsSidebar={setIsSidebar}
-          component={Form}
+          component={UserForm}
+        />
+      </RoleProtectedRoute>
+    )
+  },
+  {
+    path: "/SiteForm", 
+    element: (
+      <RoleProtectedRoute allowedRoles={["admin"]}>
+        <ProtectedPageLayout
+          isSidebar={isSidebar}
+          setIsSidebar={setIsSidebar}
+          component={SiteForm}
         />
       </RoleProtectedRoute>
     )
@@ -184,7 +197,7 @@ export const routesConfig = (isSidebar, setIsSidebar) => [
   {
     path: "/siteform",
     element: (
-      <RoleProtectedRoute allowedRoles={["admin", "agent"]}>
+      <RoleProtectedRoute allowedRoles={["admin"]}>
         <ProtectedPageLayout
           isSidebar={isSidebar}
           setIsSidebar={setIsSidebar}

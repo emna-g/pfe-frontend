@@ -17,6 +17,11 @@ const Item = ({ title, to, icon, selected, setSelected, isCollapsed }) => {
   const theme = useTheme();
   const colors = tokens(theme.palette.mode);
 
+  const handleClick = () => {
+    setSelected(title);
+    localStorage.setItem("selectedMenuItem", title);
+  };
+
   return (
     <Link to={to} style={{ textDecoration: "none", color: "inherit" }}>
       <MenuItem
@@ -28,7 +33,7 @@ const Item = ({ title, to, icon, selected, setSelected, isCollapsed }) => {
           padding: "10px 14px",
           transition: "background 0.3s",
         }}
-        onClick={() => setSelected(title)}
+        onClick={handleClick}
         icon={icon}
       >
         {!isCollapsed && (
@@ -63,9 +68,11 @@ const MySidebar = () => {
   const theme = useTheme();
   const colors = tokens(theme.palette.mode);
   const [isCollapsed, setIsCollapsed] = useState(false);
-  const [selected, setSelected] = useState("Dashboard");
+  const [selected, setSelected] = useState(() => {
+    return localStorage.getItem("selectedMenuItem") || "Dashboard";
+  });
   const [userName, setUserName] = useState("Utilisateur");
-  const [userRole, setUserRole] = useState(null); // Nouvel état pour le rôle
+  const [userRole, setUserRole] = useState(null);
 
   // Effet pour récupérer le nom d'utilisateur et le rôle depuis le JWT
   useEffect(() => {
@@ -97,7 +104,7 @@ const MySidebar = () => {
         title: "Dashboard",
         to: "/dashboard",
         icon: <DashboardOutlinedIcon />,
-        roles: ['admin', 'agent', 'user'] // Accessible à tous
+        roles: ['admin', 'agent'] // Accessible à tous
       }
     ];
 
@@ -114,25 +121,17 @@ const MySidebar = () => {
           icon: <NotificationsActiveOutlinedIcon />,
         },
         {
-          title: "Liste des comptes",
+          title: "Gérer compte",
           to: "/Utilisateur",
           icon: <PeopleOutlinedIcon />,
         },
-        {
-          title: "Gérer compte",
-          to: "/userform",
-          icon: <PersonOutlinedIcon />,
-        },
+      
         {
           title: "Liste des logs",
           to: "/listlog",
           icon: <ListAltOutlinedIcon />,
         },
-        {
-          title: "Gérer log",
-          to: "/siteform",
-          icon: <ManageSearchOutlinedIcon />,
-        },
+        
         {
           title: "Gérer règles",
           to: "/alert-rules",
@@ -145,26 +144,7 @@ const MySidebar = () => {
           to: "/logs",
           icon: <ArticleOutlinedIcon />,
         },
-        {
-          title: "Alertes actives",
-          to: "/invoices",
-          icon: <NotificationsActiveOutlinedIcon />,
-        },
-        
-
       ],
-      user: [
-        {
-          title: "Mes alertes",
-          to: "/my-alerts",
-          icon: <NotificationsActiveOutlinedIcon />,
-        },
-        {
-          title: "Mon profil",
-          to: "/profile",
-          icon: <PersonOutlinedIcon />,
-        }
-      ]
     };
 
     // Retourner les éléments communs + les éléments spécifiques au rôle
@@ -206,7 +186,7 @@ const MySidebar = () => {
                 ml="15px"
               >
                 <Typography variant="h3" color={colors.grey[100]}>
-                  Poulina
+                  Monitorix
                 </Typography>
                 <IconButton onClick={() => setIsCollapsed(!isCollapsed)}>
                   <MenuOutlinedIcon />

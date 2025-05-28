@@ -47,7 +47,7 @@ const UserForm = () => {
     email: "",
     password: "",
     confirmPassword: "",
-    role: "user",
+    role: "agent",
   };
 
   const userSchema = yup.object().shape({
@@ -64,7 +64,7 @@ const UserForm = () => {
       .oneOf([yup.ref('password')], "Les mots de passe doivent correspondre")
       .required("Veuillez confirmer le mot de passe"),
     role: yup.string()
-      .oneOf(["user", "admin", "moderator"], "Rôle invalide")
+      .oneOf(["agent", "admin"], "Rôle invalide")
       .required("Le rôle est requis"),
   });
 
@@ -80,20 +80,20 @@ const UserForm = () => {
       await createUser(userData);
       resetForm();
       setSubmitSuccess(true);
-      setTimeout(() => navigate('/users'), 1500);
+      setTimeout(() => navigate('/utilisateur'), 1500);
     } catch (err) {
       setSubmitError(err.message || "Erreur lors de la création de l'utilisateur");
     }
   };
 
   const handleCancel = () => {
-    navigate('/users');
+    navigate('/utilisateur');
   };
 
   const getRoleIcon = (role) => {
     switch(role) {
       case 'admin': return <AdminIcon />;
-      case 'moderator': return <ModeratorIcon />;
+      case 'agent': return <ModeratorIcon />;
       default: return <LockIcon />;
     }
   };
@@ -227,16 +227,12 @@ const UserForm = () => {
                         error={!!touched.role && !!errors.role}
                         disabled={loading}
                       >
-                        <MenuItem value="user">
+                        <MenuItem value="agent">
                           <Box display="flex" alignItems="center" gap={1}>
-                            <LockIcon /> Utilisateur standard
+                            <LockIcon /> Agent de surveillance
                           </Box>
                         </MenuItem>
-                        <MenuItem value="moderator">
-                          <Box display="flex" alignItems="center" gap={1}>
-                            <ModeratorIcon /> Modérateur
-                          </Box>
-                        </MenuItem>
+                        
                         <MenuItem value="admin">
                           <Box display="flex" alignItems="center" gap={1}>
                             <AdminIcon /> Administrateur
