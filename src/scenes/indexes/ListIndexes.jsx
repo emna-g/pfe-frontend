@@ -178,7 +178,6 @@ const ListIndexes = () => {
           fontWeight="bold"
           sx={{ mb: "5px" }}
         >
-          LISTE DES INDEX DE LOGS
         </Typography>
         <Button
           variant="contained"
@@ -186,7 +185,7 @@ const ListIndexes = () => {
           startIcon={<AddIcon />}
           onClick={handleAddSite}
         >
-          Ajouter un site
+          Ajouter une configuration
         </Button>
       </Box>
       

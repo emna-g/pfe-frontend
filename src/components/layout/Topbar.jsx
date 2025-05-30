@@ -18,11 +18,16 @@ const Topbar = () => {
   const pageTitles = {
     "/dashboard": "Tableau de bord",
     "/logs": "Tableau des événements",
-    "/invoices": "Alertes",
+    "/alerts": "Alertes",
     "/Utilisateur": "Gérer compte",
-    "/UserForm": "Créer compte",
     "/listlog": "Liste des logs",
-    "/siteform": "Gérer log",
+    "/SiteForm": "Ajouter configuration",
+    "/utilisateur": "Gérer utilisateur",
+    "/listindexes": "Liste des configurations",
+    "/userform": "Créer un utilisateur",
+    "/alert-rules": "Règles d'alerte",
+    "/alert-rules/add": "Ajouter une règle d'alerte",
+
   };
 
   const currentTitle = pageTitles[location.pathname] || "Accueil";
@@ -52,7 +57,6 @@ const Topbar = () => {
           )}
         </IconButton>
         <IconButton>
-          <NotificationsOutlinedIcon />
         </IconButton>
 
         {/* ✅ Affiche seulement si connecté */}

@@ -34,21 +34,15 @@ import {
   LinearProgress
 } from "@mui/material";
 import { DataGrid, GridToolbar } from "@mui/x-data-grid";
-import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import WarningIcon from '@mui/icons-material/Warning';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import CheckIcon from '@mui/icons-material/Check';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import SmartToyIcon from '@mui/icons-material/SmartToy';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
-import ThumbUpIcon from '@mui/icons-material/ThumbUp';
-import ThumbDownIcon from '@mui/icons-material/ThumbDown';
-import HistoryIcon from '@mui/icons-material/History';
+
 import AutoFixHighIcon from '@mui/icons-material/AutoFixHigh';
-import PlayArrowIcon from '@mui/icons-material/PlayArrow';
-import SaveIcon from '@mui/icons-material/Save';
 import TranslateIcon from '@mui/icons-material/Translate';
-import SpeedIcon from '@mui/icons-material/Speed';
 import { tokens } from "../../../config/theme";
 import useAlerts from '../hooks/useAlerts';
 import axios from 'axios';
@@ -195,7 +189,6 @@ const AlertsDataGrid = () => {
   const [aiLoading, setAiLoading] = useState(false);
   const [aiSolutions, setAiSolutions] = useState('');
   const [currentAlertForAI, setCurrentAlertForAI] = useState(null);
-  const [solutionsHistory, setSolutionsHistory] = useState({});
   const [streamingMode, setStreamingMode] = useState(true);
   const [selectedLanguage, setSelectedLanguage] = useState('fr');
   const [snackbarOpen, setSnackbarOpen] = useState(false);
@@ -212,12 +205,10 @@ const AlertsDataGrid = () => {
     20
   );
 
-  // Langues disponibles
+  // Langues disponibles (seulement français et anglais)
   const languages = {
     'fr': 'Français',
-    'en': 'English',
-    'es': 'Español',
-    'ar': 'العربية'
+    'en': 'English'
   };
 
   // Fonction pour créer un prompt enrichi
@@ -243,29 +234,7 @@ Proposez 3 solutions techniques précises et applicables pour résoudre ce probl
 - Message: ${alert.message}
 
 🎯 REQUEST:
-Provide 3 precise and actionable technical solutions to resolve this log issue. Format your response with clear bullet points and include specific commands or steps when necessary.`,
-      
-      'es': `Analiza esta alerta del sistema y proporciona 3 soluciones concretas en viñetas:
-      
-🔍 CONTEXTO DE LA ALERTA:
-- Nombre: ${alert.alertName}
-- Severidad: ${alert.severity}
-- Marca de tiempo: ${parseCustomDate(alert.timestamp)?.toLocaleString('es-ES')}
-- Mensaje: ${alert.message}
-
-🎯 SOLICITUD:
-Proporciona 3 soluciones técnicas precisas y aplicables para resolver este problema de log. Formatea tu respuesta con viñetas claras e incluye comandos o pasos específicos si es necesario.`,
-      
-      'ar': `حلل هذا التنبيه النظام واقترح 3 حلول ملموسة بنقطة التعداد:
-      
-🔍 سياق التنبيه:
-- الاسم: ${alert.alertName}
-- الخطورة: ${alert.severity}
-- الطابع الزمني: ${parseCustomDate(alert.timestamp)?.toLocaleString('ar')}
-- الرسالة: ${alert.message}
-
-🎯 الطلب:
-اقترح 3 حلول تقنية دقيقة وقابلة للتطبيق لحل مشكلة السجل هذه. قم بتنسيق إجابتك بنقاط واضحة وتضمين أوامر أو خطوات محددة عند الضرورة.`
+Provide 3 precise and actionable technical solutions to resolve this log issue. Format your response with clear bullet points and include specific commands or steps when necessary.`
     };
     
     return languagePrompts[language] || languagePrompts['fr'];
@@ -285,87 +254,102 @@ Proporciona 3 soluciones técnicas precisas y aplicables para resolver este prob
     return solutions.length > 0 ? solutions : [rawSolutions];
   };
 
-  // Fonction IA améliorée avec simulation de streaming
-  // Fonction IA améliorée avec simulation de streaming
-const callAI = async (alert) => {
-  const alertKey = `${alert.id}-${selectedLanguage}`;
+  // Fonction IA modifiée pour utiliser Gemini 2.5 Flash
+  const callAI = async (alert) => {
   
-  // Vérifier le cache
-  if (solutionsHistory[alertKey]) {
-    setAiSolutions(solutionsHistory[alertKey]);
-    return;
-  }
 
-  setAiLoading(true);
-  setAiProgress(0);
-  
-  let progressTimer; // Déclarer la variable ici
-  
-  try {
-    const prompt = createEnrichedPrompt(alert, selectedLanguage);
+    setAiLoading(true);
+    setAiProgress(0);
     
-    // Simulation de progression
-    progressTimer = setInterval(() => {
-      setAiProgress(prev => Math.min(prev + 10, 90));
-    }, 200);
+    let progressTimer;
     
-    const res = await axios.post(
-      'https://api.groq.com/openai/v1/chat/completions',
-      {
-        model: 'gemma2-9b-it',
-        messages: [{ role: 'user', content: prompt }],
-        temperature: 0.7,
-        max_tokens: 1500,
-      },
-      {
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${process.env.REACT_APP_GROQ_API_KEY || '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'}`,
+    try {
+      const prompt = createEnrichedPrompt(alert, selectedLanguage);
+      
+      // Simulation de progression
+      progressTimer = setInterval(() => {
+        setAiProgress(prev => Math.min(prev + 10, 90));
+      }, 200);
+      
+      // Appel à l'API Gemini 2.5 Flash
+      const res = await axios.post(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-exp:generateContent?key=AIzaSyB4J36pNepwSg7ut6lVyONr7OUdOj_CVGA`,
+        {
+          contents: [
+            {
+              parts: [
+                {
+                  text: prompt
+                }
+              ]
+            }
+          ],
+          generationConfig: {
+            temperature: 0.7,
+            topK: 32,
+            topP: 1,
+            maxOutputTokens: 8192
+          }
         },
+        {
+          headers: {
+            'Content-Type': 'application/json'
+          },
+        }
+      );
+      
+      if (progressTimer) {
+        clearInterval(progressTimer);
       }
-    );
-    
-    if (progressTimer) {
-      clearInterval(progressTimer);
-    }
-    setAiProgress(100);
-    
-    if (res.data?.choices?.[0]?.message?.content) {
-      const solutions = res.data.choices[0].message.content;
-      setAiSolutions(solutions);
+      setAiProgress(100);
       
-      // Sauvegarder dans l'historique
-      setSolutionsHistory(prev => ({
-        ...prev,
-        [alertKey]: solutions
-      }));
+      if (res.data?.candidates?.[0]?.content?.parts?.[0]?.text) {
+        const solutions = res.data.candidates[0].content.parts[0].text;
+        setAiSolutions(solutions);
+        
+       
+        
+        setSnackbarMessage('✨ Solutions IA générées avec succès !');
+        setSnackbarOpen(true);
+      } else {
+        throw new Error('Réponse inattendue de l\'API Gemini');
+      }
+    } catch (error) {
+      if (progressTimer) {
+        clearInterval(progressTimer);
+      }
+      let errorMessage = '❌ Erreur lors de l\'appel à l\'API Gemini';
       
-      setSnackbarMessage('✨ Solutions IA générées avec succès !');
+      if (error.response) {
+        const status = error.response.status;
+        const errorData = error.response.data;
+        
+        if (status === 400) {
+          errorMessage += ': Requête invalide - Vérifiez le format des données';
+        } else if (status === 403) {
+          errorMessage += ': API Key invalide ou permissions insuffisantes';
+        } else if (status === 429) {
+          errorMessage += ': Limite de quota dépassée';
+        } else if (status === 500) {
+          errorMessage += ': Erreur serveur Google';
+        } else {
+          errorMessage += `: ${status} - ${errorData?.error?.message || 'Erreur inconnue'}`;
+        }
+      } else if (error.request) {
+        errorMessage += ': Pas de réponse du serveur Gemini';
+      } else {
+        errorMessage += `: ${error.message}`;
+      }
+      
+      setAiSolutions(errorMessage);
+      setSnackbarMessage('❌ Erreur lors de la génération des solutions');
       setSnackbarOpen(true);
-    } else {
-      throw new Error('Réponse inattendue de l\'API IA');
+      console.error('Erreur détaillée Gemini:', error);
+    } finally {
+      setAiLoading(false);
+      setTimeout(() => setAiProgress(0), 1000);
     }
-  } catch (error) {
-    if (progressTimer) {
-      clearInterval(progressTimer);
-    }
-    let errorMessage = '❌ Erreur lors de l\'appel à l\'API IA';
-    if (error.response) {
-      errorMessage += `: ${error.response.status} - ${error.response.data?.error?.message || 'Pas de détail'}`;
-    } else if (error.request) {
-      errorMessage += ': Pas de réponse du serveur';
-    } else {
-      errorMessage += `: ${error.message}`;
-    }
-    setAiSolutions(errorMessage);
-    setSnackbarMessage('❌ Erreur lors de la génération des solutions');
-    setSnackbarOpen(true);
-    console.error('Erreur détaillée IA:', error);
-  } finally {
-    setAiLoading(false);
-    setTimeout(() => setAiProgress(0), 1000);
-  }
-};
+  };
 
   // Gestion des actions
   const handleAIClick = async (alert) => {
@@ -521,6 +505,7 @@ const callAI = async (alert) => {
       minWidth: 300,
       renderCell: (params) => (
         <Box sx={{ 
+          
           overflow: 'hidden', 
           textOverflow: 'ellipsis', 
           whiteSpace: 'nowrap',
@@ -553,8 +538,7 @@ const callAI = async (alert) => {
       filterable: false,
       renderCell: (params) => {
         const isRead = params.row.isRead;
-        const alertKey = `${params.row.id}-${selectedLanguage}`;
-        const hasCachedSolution = solutionsHistory[alertKey];
+  
         
         return (
           <Box display="flex" justifyContent="space-between" gap={1}>
@@ -563,38 +547,29 @@ const callAI = async (alert) => {
                 color="primary" 
                 onClick={() => handleDetailsClick(params.row.id)}
                 size="small"
+                
               >
-                <VisibilityIcon />
+                <VisibilityIcon 
+                sx={{ 
+                  color: colors.grey[300]}}/>
               </IconButton>
             </Tooltip>
             
-            <Tooltip title={hasCachedSolution ? "Solutions IA (En cache)" : "Générer solutions IA"}>
-              <IconButton 
-                color="secondary" 
-                onClick={() => handleAIClick(params.row)}
-                size="small"
-                sx={{ 
-                  backgroundColor: hasCachedSolution ? colors.greenAccent[600] : colors.greenAccent[700],
-                  position: 'relative',
-                  '&:hover': {
-                    backgroundColor: colors.greenAccent[500]
-                  }
-                }}
-              >
-                <SmartToyIcon />
-                {hasCachedSolution && (
-                  <Box sx={{
-                    position: 'absolute',
-                    top: -2,
-                    right: -2,
-                    width: 8,
-                    height: 8,
-                    borderRadius: '50%',
-                    backgroundColor: colors.yellowAccent[400]
-                  }} />
-                )}
-              </IconButton>
-            </Tooltip>
+            <Tooltip title="Générer solutions IA">
+  <IconButton 
+    color="secondary" 
+    onClick={() => handleAIClick(params.row)}
+    size="small"
+    sx={{ 
+      backgroundColor: colors.greenAccent[700],
+      '&:hover': {
+        backgroundColor: colors.greenAccent[500]
+      }
+    }}
+  >
+    <SmartToyIcon />
+  </IconButton>
+</Tooltip>
             
             {isRead ? (
               <Chip
@@ -666,12 +641,7 @@ const callAI = async (alert) => {
           
         </Typography>
         <Box display="flex" gap={2}>
-          <Chip 
-            icon={<HistoryIcon />}
-            label={`${Object.keys(solutionsHistory).length} solutions en cache`}
-            color="info"
-            variant="outlined"
-          />
+          
           <Button
             variant="contained"
             color="secondary"
@@ -792,7 +762,7 @@ const callAI = async (alert) => {
                 <strong>Message:</strong>
               </Typography>
               <Typography variant="body2" sx={{ 
-                backgroundColor: colors.primary[700],
+                backgroundColor: colors.primary[400],
                 padding: '10px',
                 borderRadius: '4px',
                 mt: 1
@@ -824,259 +794,230 @@ const callAI = async (alert) => {
       </Dialog>
 
       {/* Modal IA Premium */}
-<Dialog
-  open={aiModalOpen}
-  onClose={handleAIModalClose}
-  aria-labelledby="ai-dialog-title"
-  maxWidth="lg"
-  fullWidth
-  TransitionComponent={Slide}
-  TransitionProps={{ direction: "up" }}
->
-  <DialogTitle sx={{ 
-    background: `linear-gradient(45deg, ${colors.greenAccent[700]}, ${colors.blueAccent[700]})`,
-    color: colors.grey[100],
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between'
-  }}>
-    <Box display="flex" alignItems="center" gap={1}>
-      <SmartToyIcon />
-      <Typography variant="h6">
-        🚀 Assistant IA Premium - Solutions Intelligentes
-      </Typography>
-    </Box>
-    
-    <Box display="flex" alignItems="center" gap={2}>
-      <FormControl size="small" sx={{ minWidth: 120 }}>
-        <Select
-          value={selectedLanguage}
-          onChange={(e) => handleLanguageChange(e.target.value)}
-          sx={{ color: 'white', '& .MuiSelect-icon': { color: 'white' } }}
-        >
-          {Object.entries(languages).map(([code, name]) => (
-            <MenuItem key={code} value={code}>
-              <Box display="flex" alignItems="center" gap={1}>
-                <TranslateIcon fontSize="small" />
-                {name}
-              </Box>
-            </MenuItem>
-          ))}
-        </Select>
-      </FormControl>
-      
-      <FormControlLabel
-        control={
-          <Switch
-            checked={streamingMode}
-            onChange={(e) => setStreamingMode(e.target.checked)}
-            color="secondary"
-          />
-        }
-        label={
-          <Box display="flex" alignItems="center" gap={1}>
-            <SpeedIcon fontSize="small" />
-            <Typography variant="caption">Mode Streaming</Typography>
-          </Box>
-        }
-        sx={{ color: 'white', '& .MuiFormControlLabel-label': { fontSize: '0.85rem' } }}
-      />
-    </Box>
-  </DialogTitle>
-  
-  <DialogContent sx={{ 
-    backgroundColor: colors.primary[600],
-    minHeight: '500px',
-    padding: '20px'
-  }}>
-    {currentAlertForAI && (
-      <Box mb={3}>
-        <Paper sx={{ 
-          p: 2, 
-          backgroundColor: colors.primary[700],
-          border: `1px solid ${colors.blueAccent[500]}`
+      <Dialog
+        open={aiModalOpen}
+        onClose={handleAIModalClose}
+        aria-labelledby="ai-dialog-title"
+        maxWidth="lg"
+        fullWidth
+        TransitionComponent={Slide}
+        TransitionProps={{ direction: "up" }}
+      >
+        <DialogTitle sx={{ 
+          background: `linear-gradient(45deg, ${colors.greenAccent[700]}, ${colors.blueAccent[700]})`,
+          color: colors.grey[100],
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 2
         }}>
-          <Typography variant="h6" color={colors.greenAccent[400]} gutterBottom>
-            📋 Contexte de l'alerte analysée
-          </Typography>
-          <Divider sx={{ mb: 2, backgroundColor: colors.grey[600] }} />
-          <Box display="grid" gridTemplateColumns="1fr 1fr" gap={2}>
-            <Typography variant="body2">
-              <strong>Nom:</strong> {currentAlertForAI.alertName}
-            </Typography>
-            <Typography variant="body2">
-              <strong>Sévérité:</strong> 
-              <Chip 
-                label={currentAlertForAI.severity} 
-                color={getSeverityColor(currentAlertForAI.severity)}
-                size="small"
-                sx={{ ml: 1 }}
-              />
-            </Typography>
-            <Typography variant="body2" sx={{ gridColumn: '1 / -1' }}>
-              <strong>Date:</strong> {parseCustomDate(currentAlertForAI.timestamp)?.toLocaleString(selectedLanguage === 'fr' ? 'fr-FR' : 'en-US')}
-            </Typography>
-            <Typography variant="body2" sx={{ gridColumn: '1 / -1' }}>
-              <strong>Message:</strong> {currentAlertForAI.message}
+          <Box display="flex" alignItems="center" gap={1}>
+            <SmartToyIcon />
+            <Typography variant="h5" component="div">
+              Solutions IA 
             </Typography>
           </Box>
-        </Paper>
-      </Box>
-    )}
+          <Chip 
+            icon={<AutoFixHighIcon />}
+            color="secondary"
+            variant="outlined"
+          />
+        </DialogTitle>
+        
+        <DialogContent sx={{ p: 3 }}>
+          {currentAlertForAI && (
+            <Box>
+              {/* En-tête de l'alerte */}
+              <Paper sx={{ 
+                p: 2, 
+                mb: 3, 
+                //backgroundColor: colors.grey[700],
+                border: `1px solid ${colors.greenAccent[500]}`
+              }}>
+                <Typography variant="h6" gutterBottom sx={{ color: colors.greenAccent[400] }}>
+                  📊 Analyse de l'alerte
+                </Typography>
+                <Box display="flex" flexWrap="wrap" gap={2} mb={2}>
+                  <Chip 
+                    label={currentAlertForAI.alertName} 
+                    color="info" 
+                    variant="outlined"
+                    icon={<WarningIcon />}
+                  />
+                  <Chip 
+                    label={currentAlertForAI.severity} 
+                    color={getSeverityColor(currentAlertForAI.severity)}
+                    variant="filled"
+                  />
+                  <Chip 
+                    label={parseCustomDate(currentAlertForAI.timestamp)?.toLocaleString('fr-FR')} 
+                    color="default" 
+                    variant="outlined"
+                  />
+                </Box>
+                <Typography variant="body2" sx={{ 
+                  //backgroundColor: colors.grey[700],
+                  p: 1.5,
+                  borderRadius: 1,
+                  fontFamily: 'monospace'
+                }}>
+                  {currentAlertForAI.message}
+                </Typography>
+              </Paper>
 
-    {/* Barre de progression */}
-    {aiLoading && (
-      <Box mb={3}>
-        <Box display="flex" justifyContent="space-between" alignItems="center" mb={1}>
-          <Typography variant="body2" color={colors.greenAccent[400]}>
-            🧠 IA en cours d'analyse...
-          </Typography>
-          <Typography variant="caption">
-            {aiProgress}%
-          </Typography>
-        </Box>
-        <LinearProgress 
-          variant="determinate" 
-          value={aiProgress}
-          sx={{
-            height: 8,
-            borderRadius: 4,
-            backgroundColor: colors.primary[700],
-            '& .MuiLinearProgress-bar': {
-              backgroundColor: colors.greenAccent[500]
-            }
-          }}
-        />
-      </Box>
-    )}
+      {/* Contrôles de langue et mode */}
+      <Box display="flex" gap={2} mb={3} alignItems="center">
+                <FormControl sx={{ minWidth: 150 }}>
+                  <InputLabel>Langue</InputLabel>
+                  <Select
+                    value={selectedLanguage}
+                    onChange={(e) => handleLanguageChange(e.target.value)}
+                    label="Langue"
+                    startAdornment={<TranslateIcon sx={{ mr: 1 }} />}
+                  >
+                    {Object.entries(languages).map(([code, name]) => (
+                      <MenuItem key={code} value={code}>{name}</MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+                
+                <FormControlLabel
+                  control={
+                    <Switch
+                      checked={streamingMode}
+                      onChange={(e) => setStreamingMode(e.target.checked)}
+                      color="secondary"
+                    />
+                  }
+                  label="Mode frappe"
+                />
+                
+               
+              </Box>
 
-    {/* Zone des solutions */}
-    <Box>
-      <Typography variant="h6" color={colors.greenAccent[400]} gutterBottom>
-        💡 Solutions IA Générées
-      </Typography>
-      
-      {aiLoading ? (
-        <Box display="flex" justifyContent="center" alignItems="center" py={4}>
-          <CircularProgress color="secondary" />
-          <Typography variant="body2" sx={{ ml: 2 }}>
-            Génération des solutions en cours...
-          </Typography>
-        </Box>
-      ) : aiSolutions ? (
-        <Box>
-          {streamingMode ? (
-            <Paper sx={{ 
-              p: 3, 
-              backgroundColor: colors.primary[700],
-              border: `1px solid ${colors.greenAccent[600]}`,
-              minHeight: '200px'
-            }}>
-              <Typography 
-                variant="body1" 
-                sx={{ 
-                  whiteSpace: 'pre-wrap',
-                  lineHeight: 1.6,
-                  fontFamily: 'Roboto Mono, monospace'
-                }}
-              >
-                {typedSolutions}
-                {isTyping && (
-                  <Box component="span" sx={{ 
-                    display: 'inline-block',
-                    width: '2px',
-                    height: '1.2em',
-                    backgroundColor: colors.greenAccent[400],
-                    marginLeft: '2px',
-                    animation: 'blink 1s infinite'
-                  }} />
-                )}
-              </Typography>
-            </Paper>
-          ) : (
-            parseSolutions(aiSolutions).map((solution, index) => (
-              <SolutionCard
-                key={index}
-                solution={solution}
-                index={index}
-                onCopy={handleCopySolution}
-                onRate={handleRateSolution}
-                colors={colors}
-              />
-            ))
+              <Divider sx={{ mb: 5 }} />
+
+              {/* Zone de chargement */}
+              {aiLoading && (
+                <Fade in={aiLoading}>
+                  <Box textAlign="center" mb={3}>
+                    <CircularProgress 
+                      size={60} 
+                      sx={{ 
+                        mb: 2
+                      }} 
+                    />
+                    <Typography variant="h6" color={colors.greenAccent[400]}>
+                      🤖 Gemini analyse votre alerte...
+                    </Typography>
+                    <LinearProgress 
+                      variant="determinate" 
+                      value={aiProgress} 
+                      sx={{ 
+                        mt: 2,
+                        height: 8,
+                        borderRadius: 4,
+                        '& .MuiLinearProgress-bar': {
+                          //backgroundColor: colors.greenAccent[400]
+                        }
+                      }}
+                    />
+                    <Typography variant="caption" color="textSecondary">
+                      {aiProgress}% - Génération en cours...
+                    </Typography>
+                  </Box>
+                </Fade>
+              )}
+
+              {/* Zone de solutions */}
+              {(aiSolutions || typedSolutions) && (
+                <Fade in={Boolean(aiSolutions || typedSolutions)}>
+                  <Box>
+                    <Typography variant="h6" gutterBottom sx={{ 
+                      
+                      color: colors.greenAccent[400],
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 1
+                    }}>
+                      <AutoFixHighIcon />
+                      Solutions recommandées par IA
+                      {isTyping && <CircularProgress size={16} />}
+                    </Typography>
+                    
+                    {streamingMode ? (
+                      <Paper sx={{ 
+                        p: 3, 
+                        //backgroundColor: colors.grey[700],
+                        border: `1px solid ${colors.greenAccent[500]}`
+                      }}>
+                        <Typography 
+                          variant="body1" 
+                          sx={{ 
+                            whiteSpace: 'pre-wrap',
+                            lineHeight: 1.6,
+                            fontFamily: 'Roboto, sans-serif',
+                            minHeight: '100px'
+                          }}
+                        >
+                          {typedSolutions}
+                          {isTyping && <span style={{ opacity: 0.7 }}>|</span>}
+                        </Typography>
+                      </Paper>
+                    ) : (
+                      <Box>
+                        {parseSolutions(aiSolutions).map((solution, index) => (
+                          <SolutionCard
+                            key={index}
+                            solution={solution}
+                            index={index}
+                            onCopy={handleCopySolution}
+                            onRate={handleRateSolution}
+                            colors={colors}
+                          />
+                        ))}
+                      </Box>
+                    )}
+                  </Box>
+                </Fade>
+              )}
+            </Box>
           )}
-        </Box>
-      ) : (
-        <Alert severity="info" sx={{ backgroundColor: colors.primary[700] }}>
-          <AlertTitle>🤖 Assistant IA Prêt</AlertTitle>
-          L'analyse de votre alerte va commencer automatiquement...
-        </Alert>
-      )}
-    </Box>
-  </DialogContent>
-
-  <DialogActions sx={{ 
-    backgroundColor: colors.primary[700],
-    justifyContent: 'space-between',
-    padding: '16px 24px'
-  }}>
-    <Box display="flex" alignItems="center" gap={2}>
-      <ButtonGroup variant="contained" size="small">
-        <Button
-          startIcon={<PlayArrowIcon />}
-          onClick={() => currentAlertForAI && callAI(currentAlertForAI)}
-          disabled={aiLoading}
-          color="secondary"
-        >
-          Régénérer
-        </Button>
-        <Button
-          startIcon={<SaveIcon />}
-          onClick={() => {
-            if (aiSolutions) {
-              const blob = new Blob([aiSolutions], { type: 'text/plain' });
-              const url = URL.createObjectURL(blob);
-              const a = document.createElement('a');
-              a.href = url;
-              a.download = `solutions-${currentAlertForAI?.alertName || 'alert'}-${Date.now()}.txt`;
-              a.click();
-              URL.revokeObjectURL(url);
-            }
-          }}
-          disabled={!aiSolutions || aiLoading}
-          color="info"
-        >
-          Sauvegarder
-        </Button>
-      </ButtonGroup>
-    </Box>
-
-    <Box display="flex" gap={1}>
-      <Button 
-        onClick={handleAIModalClose} 
-        color="inherit"
-        variant="outlined"
-      >
-        Fermer
-      </Button>
-      <Button
-        onClick={() => {
-          if (aiSolutions) {
-            navigator.clipboard.writeText(aiSolutions);
-            setSnackbarMessage('📋 Toutes les solutions copiées !');
-            setSnackbarOpen(true);
-          }
-        }}
-        color="success"
-        variant="contained"
-        disabled={!aiSolutions || aiLoading}
-        startIcon={<ContentCopyIcon />}
-      >
-        Copier tout
-      </Button>
-    </Box>
-  </DialogActions>
-</Dialog>
+        </DialogContent>
+        
+        <DialogActions sx={{ p: 3, gap: 2 }}>
+          <ButtonGroup variant="outlined">
+            <Button
+              onClick={() => handleLanguageChange('fr')}
+              color={selectedLanguage === 'fr' ? 'secondary' : 'primary'}
+              variant={selectedLanguage === 'fr' ? 'contained' : 'outlined'}
+            >
+              FR
+            </Button>
+            <Button
+              onClick={() => handleLanguageChange('en')}
+              color={selectedLanguage === 'en' ? 'secondary' : 'primary'}
+              variant={selectedLanguage === 'en' ? 'contained' : 'outlined'}
+            >
+              EN
+            </Button>
+          </ButtonGroup>
+          
+          <Button 
+            onClick={() => currentAlertForAI && callAI(currentAlertForAI)}
+            color="secondary"
+            variant="contained"
+            startIcon={<RefreshIcon />}
+            disabled={aiLoading}
+          >
+            Régénérer
+          </Button>
+          
+          <Button onClick={handleAIModalClose} color={colors.greenAccent[500]}>
+            Fermer
+          </Button>
+        </DialogActions>
+      </Dialog>
 
       {/* Snackbar pour les notifications */}
       <Snackbar
@@ -1087,20 +1028,14 @@ const callAI = async (alert) => {
       >
         <Alert 
           onClose={() => setSnackbarOpen(false)} 
-          severity="success"
-          sx={{ backgroundColor: colors.greenAccent[700] }}
+          severity="info"
+          sx={{ 
+            color: colors.grey[100]
+          }}
         >
           {snackbarMessage}
         </Alert>
       </Snackbar>
-
-      {/* Styles CSS pour l'animation du curseur */}
-      <style jsx>{`
-        @keyframes blink {
-          0%, 50% { opacity: 1; }
-          51%, 100% { opacity: 0; }
-        }
-      `}</style>
     </Box>
   );
 };

@@ -347,7 +347,6 @@ import { useState, useEffect } from 'react';
             color={colors.grey[100]}
             fontWeight="bold"
           >
-            RÈGLES D'ALERTE
           </Typography>
           <Button
             variant="contained"

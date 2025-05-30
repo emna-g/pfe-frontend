@@ -213,7 +213,7 @@ const UserForm = () => {
                 </Grid>
 
                 <Grid item xs={12}>
-                  <Card sx={{ p: 2, backgroundColor: colors.primary[500] }}>
+                 <Card sx={{ p: 2, backgroundColor: colors.primary[400] }}>
                     <Typography variant="h6" sx={{ mb: 2 }}>
                       Rôle de l'utilisateur
                     </Typography>

@@ -125,26 +125,7 @@ const SiteForm = () => {
   return (
     <Box m="20px">
       <Paper elevation={3} sx={{ p: 4, backgroundColor: colors.primary[400] }}>
-        <Box display="flex" justifyContent="space-between" alignItems="center" mb={3}>
-          <Box display="flex" alignItems="center" gap={1}>
-            <Typography variant="h2" color={colors.grey[100]} fontWeight="bold">
-              Ajouter un fichier log
-            </Typography>
-            <Chip 
-              icon={<AddIcon />}
-              label="Nouveau"
-              variant="outlined"
-              sx={{ ml: 2 }}
-            />
-          </Box>
-          <Button
-            variant="outlined"
-            startIcon={<ArrowBackIcon />}
-            onClick={handleCancel}
-          >
-            Retour
-          </Button>
-        </Box>
+       
 
         {submitError && <Alert severity="error" sx={{ mb: 3 }}>{submitError}</Alert>}
         {submitSuccess && (
@@ -167,220 +148,273 @@ const SiteForm = () => {
             handleSubmit,
             setFieldValue,
           }) => (
-            <form onSubmit={handleSubmit}>
-              <Grid container spacing={3}>
-                {/* Nom */}
-                <Grid item xs={12}>
-                  <TextField
-                    fullWidth
-                    variant="filled"
-                    type="text"
-                    label="Nom"
-                    onBlur={handleBlur}
-                    onChange={handleChange}
-                    value={values.nom}
-                    name="nom"
-                    error={!!touched.nom && !!errors.nom}
-                    helperText={touched.nom && errors.nom}
-                    disabled={loading}
-                    placeholder="Entrez le nom du log"
-                  />
-                </Grid>
+<form onSubmit={handleSubmit}>
+  <Box sx={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+    <Grid container spacing={4} sx={{ flexGrow: 1 }}>
+      
+      {/* Section 1: Informations générales */}
+      <Grid item xs={12}>
+        <Card sx={{ p: 3, backgroundColor: colors.primary[400] }}>
+          <Typography variant="h6" sx={{ mb: 3, display: 'flex', alignItems: 'center', gap: 1 }}>
+            <WebIcon />
+            Informations générales
+          </Typography>
+          
+          <Grid container spacing={3}>
+            {/* Nom et Type sur la même ligne */}
+            <Grid item xs={12} md={6}>
+              <TextField
+                fullWidth
+                variant="filled"
+                type="text"
+                label="Nom du log"
+                onBlur={handleBlur}
+                onChange={handleChange}
+                value={values.nom}
+                name="nom"
+                error={!!touched.nom && !!errors.nom}
+                helperText={touched.nom && errors.nom}
+                disabled={loading}
+                placeholder="Entrez le nom du log"
+              />
+            </Grid>
 
-                {/* Type */}
-                <Grid item xs={12}>
-                  <Card sx={{ p: 2, backgroundColor: colors.primary[500] }}>
-                    <Typography variant="h6" sx={{ mb: 2 }}>
-                      Type
-                    </Typography>
-                    <FormControl fullWidth variant="filled">
-                      <InputLabel>Type *</InputLabel>
-                      <Select
-                        name="type"
-                        value={values.type}
-                        onChange={(e) => {
-                          handleChange(e);
-                          // Suggérer des colonnes selon le type sélectionné
-                          const suggestedColumns = getSuggestedColumns(e.target.value);
-                          setFieldValue('columns', suggestedColumns);
-                        }}
-                        onBlur={handleBlur}
-                        error={!!touched.type && !!errors.type}
-                        disabled={loading}
-                      >
-                        <MenuItem value="application">
-                          <Box display="flex" alignItems="center" gap={1}>
-                            <WebIcon /> Application
-                          </Box>
-                        </MenuItem>
-                        
-                        <MenuItem value="system">
-                          <Box display="flex" alignItems="center" gap={1}>
-                            <StorageIcon /> Système
-                          </Box>
-                        </MenuItem>
-
-                        <MenuItem value="security">
-                          <Box display="flex" alignItems="center" gap={1}>
-                            <SecurityIcon /> Sécurité
-                          </Box>
-                        </MenuItem>
-
-                        <MenuItem value="access">
-                          <Box display="flex" alignItems="center" gap={1}>
-                            <FolderIcon /> Accès
-                          </Box>
-                        </MenuItem>
-
-                        <MenuItem value="error">
-                          <Box display="flex" alignItems="center" gap={1}>
-                            <ErrorIcon /> Erreur
-                          </Box>
-                        </MenuItem>
-                      </Select>
-                      {touched.type && errors.type && (
-                        <FormHelperText error>{errors.type}</FormHelperText>
-                      )}
-                    </FormControl>
-                  </Card>
-                </Grid>
-
-                {/* Path */}
-                <Grid item xs={12}>
-                  <TextField
-                    fullWidth
-                    variant="filled"
-                    type="text"
-                    label="Path (Chemin)"
-                    onBlur={handleBlur}
-                    onChange={handleChange}
-                    value={values.path}
-                    name="path"
-                    error={!!touched.path && !!errors.path}
-                    helperText={touched.path && errors.path}
-                    disabled={loading}
-                    placeholder="/var/log/application.log ou C:\logs\app.log"
-                    multiline
-                    rows={2}
-                  />
-                </Grid>
-
-                {/* Colonnes */}
-                <Grid item xs={12}>
-                  <Card sx={{ p: 3, backgroundColor: colors.primary[500] }}>
-                    <Typography variant="h6" sx={{ mb: 2 }}>
-                      Colonnes du Log
-                    </Typography>
-                    <Typography variant="body2" sx={{ mb: 2, color: colors.grey[300] }}>
-                      Définissez les colonnes qui seront trouvées dans ce fichier log
-                    </Typography>
-                    
-                    <FieldArray name="columns">
-                      {({ push, remove }) => (
-                        <Box>
-                          {values.columns.map((column, index) => (
-                            <Box key={index} display="flex" alignItems="center" gap={2} mb={2}>
-                              <TextField
-                                fullWidth
-                                variant="filled"
-                                label={`Colonne ${index + 1}`}
-                                value={column}
-                                onChange={(e) => setFieldValue(`columns.${index}`, e.target.value)}
-                                error={
-                                  touched.columns && 
-                                  touched.columns[index] && 
-                                  errors.columns && 
-                                  errors.columns[index]
-                                }
-                                helperText={
-                                  touched.columns && 
-                                  touched.columns[index] && 
-                                  errors.columns && 
-                                  errors.columns[index]
-                                }
-                                placeholder="Ex: timestamp, message, level..."
-                                disabled={loading}
-                              />
-                              <IconButton
-                                color="error"
-                                onClick={() => remove(index)}
-                                disabled={values.columns.length <= 1 || loading}
-                                sx={{ 
-                                  opacity: values.columns.length <= 1 ? 0.3 : 1 
-                                }}
-                              >
-                                <DeleteIcon />
-                              </IconButton>
-                            </Box>
-                          ))}
-                          
-                          <Button
-                            variant="outlined"
-                            startIcon={<AddCircleIcon />}
-                            onClick={() => push('')}
-                            disabled={loading}
-                            sx={{ mt: 1 }}
-                          >
-                            Ajouter une colonne
-                          </Button>
-                          
-                          {touched.columns && errors.columns && typeof errors.columns === 'string' && (
-                            <FormHelperText error sx={{ mt: 1 }}>
-                              {errors.columns}
-                            </FormHelperText>
-                          )}
-                        </Box>
-                      )}
-                    </FieldArray>
-
-                    {/* Suggestions rapides */}
-                    <Box sx={{ mt: 3 }}>
-                      <Typography variant="body2" sx={{ mb: 1, color: colors.grey[300] }}>
-                        Suggestions rapides :
-                      </Typography>
-                      <Box display="flex" flexWrap="wrap" gap={1}>
-                        {['timestamp', 'message', 'level', 'hote', 'program', 'PID', 'user', 'ip', 'method', 'url', 'status'].map((suggestion) => (
-                          <Chip
-                            key={suggestion}
-                            label={suggestion}
-                            variant="outlined"
-                            size="small"
-                            onClick={() => {
-                              if (!values.columns.includes(suggestion)) {
-                                setFieldValue('columns', [...values.columns, suggestion]);
-                              }
-                            }}
-                            sx={{ 
-                              cursor: 'pointer',
-                              opacity: values.columns.includes(suggestion) ? 0.5 : 1 
-                            }}
-                          />
-                        ))}
-                      </Box>
+            <Grid item xs={12} md={6}>
+              <FormControl fullWidth variant="filled">
+                <InputLabel>Type de log *</InputLabel>
+                <Select
+                  name="type"
+                  value={values.type}
+                  onChange={(e) => {
+                    handleChange(e);
+                    const suggestedColumns = getSuggestedColumns(e.target.value);
+                    setFieldValue('columns', suggestedColumns);
+                  }}
+                  onBlur={handleBlur}
+                  error={!!touched.type && !!errors.type}
+                  disabled={loading}
+                >
+                  <MenuItem value="application">
+                    <Box display="flex" alignItems="center" gap={1}>
+                      <WebIcon /> Application
                     </Box>
-                  </Card>
-                </Grid>
-              </Grid>
+                  </MenuItem>
+                  
+                  <MenuItem value="system">
+                    <Box display="flex" alignItems="center" gap={1}>
+                      <StorageIcon /> Système
+                    </Box>
+                  </MenuItem>
 
-              <Box display="flex" justifyContent="flex-end" gap={2} mt={4}>
-                <Button
-                  variant="outlined"
-                  onClick={handleCancel}
-                  disabled={loading}
-                >
-                  Annuler
-                </Button>
-                <Button
-                  type="submit"
-                  variant="contained"
-                  color="secondary"
-                  startIcon={<SaveIcon />}
-                  disabled={loading}
-                >
-                  {loading ? <CircularProgress size={24} /> : 'Enregistrer'}
-                </Button>
+                  <MenuItem value="security">
+                    <Box display="flex" alignItems="center" gap={1}>
+                      <SecurityIcon /> Sécurité
+                    </Box>
+                  </MenuItem>
+
+                  <MenuItem value="access">
+                    <Box display="flex" alignItems="center" gap={1}>
+                      <FolderIcon /> Accès
+                    </Box>
+                  </MenuItem>
+
+                  <MenuItem value="error">
+                    <Box display="flex" alignItems="center" gap={1}>
+                      <ErrorIcon /> Erreur
+                    </Box>
+                  </MenuItem>
+                </Select>
+                {touched.type && errors.type && (
+                  <FormHelperText error>{errors.type}</FormHelperText>
+                )}
+              </FormControl>
+            </Grid>
+
+            {/* Chemin du fichier - toute la largeur */}
+            <Grid item xs={12}>
+              <TextField
+                fullWidth
+                variant="filled"
+                type="text"
+                label="Chemin d'accès au fichier"
+                onBlur={handleBlur}
+                onChange={handleChange}
+                value={values.path}
+                name="path"
+                error={!!touched.path && !!errors.path}
+                helperText={touched.path && errors.path || "Exemple: /var/log/application.log ou C:\\logs\\app.log"}
+                disabled={loading}
+                placeholder="Saisissez le chemin complet vers le fichier log"
+              />
+            </Grid>
+          </Grid>
+        </Card>
+      </Grid>
+
+      {/* Section 2: Configuration des colonnes */}
+      <Grid item xs={12}>
+        <Card sx={{ p: 3, backgroundColor: colors.primary[400] }}>
+          <Typography variant="h6" sx={{ mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
+            <StorageIcon />
+            Structure des colonnes
+          </Typography>
+          
+          <Typography variant="body2" sx={{ mb: 3, color: colors.grey[300] }}>
+            Définissez les colonnes qui seront analysées dans ce fichier log
+          </Typography>
+          
+          <FieldArray name="columns">
+            {({ push, remove }) => (
+              <Box>
+                {/* Suggestions rapides */}
+                <Box sx={{ mb: 3 }}>
+                  <Typography variant="body2" sx={{ mb: 2, color: colors.grey[300] }}>
+                    Suggestions rapides :
+                  </Typography>
+                  <Box display="flex" flexWrap="wrap" gap={1}>
+                    {[
+                      'timestamp', 'message', 'level', 'hote', 
+                      'program', 'PID', 'user', 'ip', 
+                      'method', 'url', 'status'
+                    ].map((suggestion) => (
+                      <Chip
+                        key={suggestion}
+                        label={suggestion}
+                        variant="outlined"
+                        size="small"
+                        onClick={() => {
+                          if (!values.columns.includes(suggestion)) {
+                            setFieldValue('columns', [...values.columns, suggestion]);
+                          }
+                        }}
+                        sx={{ 
+                          cursor: 'pointer',
+                          opacity: values.columns.includes(suggestion) ? 0.5 : 1,
+                          '&:hover': {
+                            opacity: values.columns.includes(suggestion) ? 0.5 : 0.8
+                          }
+                        }}
+                      />
+                    ))}
+                  </Box>
+                </Box>
+
+                {/* Liste des colonnes - Simple et propre */}
+                <Box sx={{ mb: 3 }}>
+                  {values.columns.map((column, index) => (
+                    <Box key={index} sx={{ mb: 2 }}>
+                      <Grid container spacing={2} alignItems="center">
+                        <Grid item xs={2} sm={1}>
+                          <Typography variant="body2" color={colors.grey[300]} sx={{ textAlign: 'center' }}>
+                            {index + 1}
+                          </Typography>
+                        </Grid>
+                        
+                        <Grid item xs={8} sm={10}>
+                          <TextField
+                            fullWidth
+                            variant="filled"
+                            size="small"
+                            value={column}
+                            onChange={(e) => setFieldValue(`columns.${index}`, e.target.value)}
+                            error={
+                              touched.columns && 
+                              touched.columns[index] && 
+                              errors.columns && 
+                              errors.columns[index]
+                            }
+                            helperText={
+                              touched.columns && 
+                              touched.columns[index] && 
+                              errors.columns && 
+                              errors.columns[index]
+                            }
+                            placeholder="Ex: timestamp, message, level..."
+                            disabled={loading}
+                          />
+                        </Grid>
+                        
+                        <Grid item xs={2} sm={1}>
+                          <Box display="flex" justifyContent="center">
+                            <IconButton
+                              color="error"
+                              size="small"
+                              onClick={() => remove(index)}
+                              disabled={values.columns.length <= 1 || loading}
+                              sx={{ opacity: values.columns.length <= 1 ? 0.3 : 1 }}
+                            >
+                              <DeleteIcon />
+                            </IconButton>
+                          </Box>
+                        </Grid>
+                      </Grid>
+                    </Box>
+                  ))}
+                </Box>
+                
+                {/* Bouton d'ajout */}
+                <Box sx={{ mb: 2 }}>
+                  <Button
+                    variant="outlined"
+                    startIcon={<AddCircleIcon />}
+                    onClick={() => push('')}
+                    disabled={loading}
+                    size="medium"
+                  >
+                    Ajouter une colonne
+                  </Button>
+                </Box>
+                
+                {/* Message d'erreur global */}
+                {touched.columns && errors.columns && typeof errors.columns === 'string' && (
+                  <FormHelperText error sx={{ mb: 2 }}>
+                    {errors.columns}
+                  </FormHelperText>
+                )}
               </Box>
-            </form>
+            )}
+          </FieldArray>
+        </Card>
+      </Grid>
+    </Grid>
+
+    {/* Section Actions - Fixée en bas */}
+    <Box 
+      display="flex" 
+      justifyContent="flex-end"
+      gap={2} 
+      sx={{ 
+        p: 3,
+        borderTop: `1px solid ${colors.grey[700]}`,
+        backgroundColor: colors.primary[400],
+        bottom: 0,
+        zIndex: 1000
+      }}
+    >
+      <Button
+        variant="outlined"
+        onClick={handleCancel}
+        disabled={loading}
+        size="large"
+        sx={{ minWidth: 120 }}
+      >
+        Annuler
+      </Button>
+      
+      <Button
+        type="submit"
+        variant="contained"
+        color="secondary"
+        startIcon={loading ? <CircularProgress size={20} /> : <SaveIcon />}
+        disabled={loading}
+        size="large"
+        sx={{ minWidth: 140 }}
+      >
+        {loading ? 'Enregistrement...' : 'Enregistrer'}
+      </Button>
+    </Box>
+  </Box>
+</form>
           )}
         </Formik>
       </Paper>

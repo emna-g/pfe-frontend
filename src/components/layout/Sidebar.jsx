@@ -11,7 +11,10 @@ import PeopleOutlinedIcon from "@mui/icons-material/PeopleOutlined";
 import ListAltOutlinedIcon from "@mui/icons-material/ContactsOutlined";
 import PersonOutlinedIcon from "@mui/icons-material/PersonOutlined";
 import MenuOutlinedIcon from "@mui/icons-material/MenuOutlined";
-import ManageSearchOutlinedIcon from "@mui/icons-material/MenuOutlined";
+import ManageSearchOutlinedIcon from "@mui/icons-material/ManageSearchOutlined";
+import DescriptionIcon from '@mui/icons-material/Description';
+import logo from '../../assets/styles/logo.png';
+import logod from '../../assets/styles/logod.png';
 
 const Item = ({ title, to, icon, selected, setSelected, isCollapsed }) => {
   const theme = useTheme();
@@ -21,7 +24,7 @@ const Item = ({ title, to, icon, selected, setSelected, isCollapsed }) => {
     setSelected(title);
     localStorage.setItem("selectedMenuItem", title);
   };
-
+  
   return (
     <Link to={to} style={{ textDecoration: "none", color: "inherit" }}>
       <MenuItem
@@ -68,13 +71,15 @@ const MySidebar = () => {
   const theme = useTheme();
   const colors = tokens(theme.palette.mode);
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const logoToShow = theme.palette.mode === 'light' ? logo : logod;
+
   const [selected, setSelected] = useState(() => {
     return localStorage.getItem("selectedMenuItem") || "Dashboard";
   });
   const [userName, setUserName] = useState("Utilisateur");
   const [userRole, setUserRole] = useState(null);
 
-  // Effet pour récupérer le nom d'utilisateur et le rôle depuis le JWT
+  // Effet pour récupérer le nom d'utilisateur depuis le JWT
   useEffect(() => {
     const token = localStorage.getItem("token");
     
@@ -105,46 +110,40 @@ const MySidebar = () => {
         to: "/dashboard",
         icon: <DashboardOutlinedIcon />,
         roles: ['admin', 'agent'] // Accessible à tous
-      }
+      },
+      {
+        title: "Alertes",
+        to: "/alerts",
+        icon: <NotificationsActiveOutlinedIcon />,
+      },
+      {
+        title: "Tableau des événements",
+        to: "/logs",
+        icon: <ArticleOutlinedIcon />,
+      },
     ];
 
     const roleBasedItems = {
       admin: [
-        {
-          title: "Tableau des événements",
-          to: "/logs",
-          icon: <ArticleOutlinedIcon />,
-        },
-        {
-          title: "Alertes",
-          to: "/alerts",
-          icon: <NotificationsActiveOutlinedIcon />,
-        },
+       
+       
         {
           title: "Gérer compte",
           to: "/Utilisateur",
           icon: <PeopleOutlinedIcon />,
         },
-      
         {
-          title: "Liste des logs",
+          title: "Liste des configurations",
           to: "/listindexes",
-          icon: <ListAltOutlinedIcon />,
+          icon: <DescriptionIcon />,
         },
-        
         {
           title: "Gérer règles",
           to: "/alert-rules",
           icon: <ManageSearchOutlinedIcon />,
         }
       ],
-      agent: [
-        {
-          title: "Tableau des événements",
-          to: "/logs",
-          icon: <ArticleOutlinedIcon />,
-        },
-      ],
+      
     };
 
     // Retourner les éléments communs + les éléments spécifiques au rôle
@@ -161,7 +160,6 @@ const MySidebar = () => {
         "& .ps-menu-button": {
           backgroundColor: "transparent !important",
         },
-        
         "& .ps-active": {
           color: "#6870fa !important",
         },
@@ -184,10 +182,9 @@ const MySidebar = () => {
                 justifyContent="space-between"
                 alignItems="center"
                 ml="15px"
+                mt="10px"
               >
-                <Typography variant="h3" color={colors.grey[100]}>
-                  Monitorix
-                </Typography>
+                <img src={logoToShow} alt="Monitorix" style={{ height: '150px' }} />
                 <IconButton onClick={() => setIsCollapsed(!isCollapsed)}>
                   <MenuOutlinedIcon />
                 </IconButton>
@@ -217,7 +214,7 @@ const MySidebar = () => {
               >
                 {userName}
               </Typography>
-              {/* Afficher le rôle sous le nom */}
+              {/* Affichage du rôle réactivé */}
               {userRole && (
                 <Typography
                   variant="body2"
@@ -238,7 +235,7 @@ const MySidebar = () => {
           )}
 
           <Box paddingLeft={isCollapsed ? undefined : "10%"}>
-            {/* Générer les éléments du menu selon le rôle */}
+            {/* Afficher les éléments du menu selon le rôle */}
             {getMenuItems().map((item, index) => (
               <Item
                 key={index}
