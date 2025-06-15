@@ -39,22 +39,21 @@ const LogService = {
   },
   
   getLogFiles: async () => {
-    try {
-      const response = await axiosInstance.get("/indexes/allIndexes");
-      const logs = response.data.data;
-      
-      // On transforme le format de retour pour inclure à la fois le nom et les colonnes
-      return logs.map(log => ({
-        name: "monitoring-" + log.site + "-" + log.type,
-        site: log.site,
-        type: log.type,
-        columns: log.columns || [] 
-      }));
-    } catch (error) {
-      console.error("Erreur lors de la récupération des fichiers de logs:", error);
-      throw error;
-    }
-  },
+  try {
+    const response = await axiosInstance.get("/indexes/allIndexes");
+    console.log("Réponse /indexes/allIndexes:", response.data.data);
+    const logs = response.data.data;
+    return logs.map(log => ({
+      name: "monitoring-" + log.site + "-" + log.type,
+      site: log.site,
+      type: log.type,
+      columns: log.columns || []
+    }));
+  } catch (error) {
+    console.error("Erreur lors de la récupération des fichiers de logs:", error);
+    throw error;
+  }
+},
   
   // Nouvelle fonction pour récupérer tous les logs
   getAllLogs: async (page = 1, limit = 10, search = '') => {
