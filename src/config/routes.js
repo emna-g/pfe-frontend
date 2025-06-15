@@ -60,9 +60,25 @@ export const ProtectedPageLayout = ({ isSidebar, setIsSidebar, component: Compon
   return (
     <>
       <Sidebar isSidebar={isSidebar} />
-      <main className="content">
+      <main className="content" style={{
+        display: 'flex',
+        flexDirection: 'column',
+        height: '100vh',
+        minHeight: 0,
+        flex: 1,
+        overflow: 'hidden' // pas de scroll ici
+      }}>
         <Topbar setIsSidebar={setIsSidebar} />
-        <Box sx={{ p: 2 }}>
+        <Box
+          sx={{
+            p: 2,
+            flex: 1,
+            minHeight: 0,
+            display: 'flex',
+            flexDirection: 'column',
+            overflow: 'auto' // scroll ici !
+          }}
+        >
           <Component />
         </Box>
       </main>
@@ -117,18 +133,7 @@ export const routesConfig = (isSidebar, setIsSidebar) => [
       </RoleProtectedRoute>
     )
   },
-  {
-    path: "/alert-rules/edit/:ruleId",
-    element: (
-      <RoleProtectedRoute allowedRoles={["admin"]}>
-        <ProtectedPageLayout
-          isSidebar={isSidebar}
-          setIsSidebar={setIsSidebar}
-          component={AlertRuleForm}
-        />
-      </RoleProtectedRoute>
-    )
-  },
+
 
   // Utilisateur (admin uniquement)
   {

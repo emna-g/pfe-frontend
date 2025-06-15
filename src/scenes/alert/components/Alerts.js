@@ -212,33 +212,76 @@ const AlertsDataGrid = () => {
   };
 
   // Fonction pour créer un prompt enrichi
-  const createEnrichedPrompt = (alert, language) => {
-    const languagePrompts = {
-      'fr': `Analysez cette alerte système et proposez 3 solutions concrètes sous forme de tirets:
-      
-🔍 CONTEXTE DE L'ALERTE:
-- Nom: ${alert.alertName}
-- Sévérité: ${alert.severity}
-- Horodatage: ${parseCustomDate(alert.timestamp)?.toLocaleString('fr-FR')}
-- Message: ${alert.message}
-
-🎯 DEMANDE:
-Proposez 3 solutions techniques précises et applicables pour résoudre ce problème de log. Formatez votre réponse avec des tirets clairs et incluez des commandes ou étapes spécifiques si nécessaire.`,
-      
-      'en': `Analyze this system alert and provide 3 concrete solutions in bullet points:
-      
-🔍 ALERT CONTEXT:
-- Name: ${alert.alertName}
-- Severity: ${alert.severity}
-- Timestamp: ${parseCustomDate(alert.timestamp)?.toLocaleString('en-US')}
-- Message: ${alert.message}
-
-🎯 REQUEST:
-Provide 3 precise and actionable technical solutions to resolve this log issue. Format your response with clear bullet points and include specific commands or steps when necessary.`
+const createEnrichedPrompt = (alert) => {
+    const getFirstValue = (field) => Array.isArray(alert[field]) ? alert[field][0] : alert[field];
+    const extractIndex = () => {
+        const match = getFirstValue('message').match(/index: (\S+)/);
+        return match ? match[1] : 'UNKNOWN_INDEX';
     };
-    
-    return languagePrompts[language] || languagePrompts['fr'];
-  };
+
+    return `Vous êtes un assistant technique spécialisé dans le monitoring pour DevOps. Contexte :
+
+🛠️ Stack :
+- Collecte : Filebeat
+- Traitement : Logstash
+- Stockage : Elasticsearch
+- Alerting : Kibana
+
+📌 Cibles surveillées :
+- Serveurs applicatifs
+- Services (Apache/MySQL/Firewall)
+- Sites web corporatifs
+
+🔍 Alerte reçue :
+• Nom : ${getFirstValue('alertName')}
+• Index : ${extractIndex()}
+• Message : ${getFirstValue('message').replace(/\n/g, '\n  ')}
+
+📝 Répondez EN FRANÇAIS avec cette structure :
+
+1. [🔎 DIAGNOSTIC] 
+   - Cause probable (1 phrase technique)
+   - Services impactés (Apache/MySQL/etc.)
+
+2. [🛠 ACTIONS IMMÉDIATES] 
+   • ${getFirstValue('message').includes('apache') ? 
+     "Vérifier httpd : sudo tail -n 50 /var/log/httpd/error_log" : 
+     "Inspecter le service concerné"}
+   • ${getFirstValue('message').includes('mysql') ? 
+     "Tester les connexions : mysqladmin -u root -p ping" : 
+     "Commande générique si applicable"}
+
+3. [🔧 CONFIGURATION] 
+   - Fichier à vérifier (ex: /etc/httpd/conf/httpd.conf)
+   - Paramètre Logstash pertinent
+
+4. [⚠️ URGENCE] 
+   - Niveau (Low/Medium/High/Critical)
+   - Temps estimé de résolution
+
+Exemple de réponse attendue :
+1. [🔎 DIAGNOSTIC] 
+   - Cause probable : Saturation des workers Apache
+   - Services impactés : Apache, PHP-FPM
+
+2. [🛠 ACTIONS IMMÉDIATES] 
+   • Redémarrer Apache : sudo systemctl restart httpd
+   • Vérifier charge CPU : top -bn1 | grep httpd
+
+3. [🔧 CONFIGURATION] 
+   - Fichier : /etc/httpd/conf/httpd.conf
+   - Paramètre : MaxRequestWorkers 150 → 250
+
+4. [⚠️ URGENCE] 
+   - Niveau : High
+   - Temps : 15 minutes`;
+};
+
+// Helper function to handle array fields
+function getFirstValue(field) {
+    return Array.isArray(this[field]) ? this[field][0] : this[field];
+}
+  
 
   // Fonction pour parser et formater les solutions
   const parseSolutions = (rawSolutions) => {

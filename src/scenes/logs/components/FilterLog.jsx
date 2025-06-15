@@ -1,6 +1,18 @@
 // src/pages/logs/components/FilterLog.jsx
-import { useState } from "react";
-import { Box, Button, TextField, MenuItem, FormControl, InputLabel, Select, Grid, useTheme } from "@mui/material";
+import { useState, useMemo } from "react";
+import { 
+  Box, 
+  Button, 
+  TextField, 
+  MenuItem, 
+  FormControl, 
+  InputLabel, 
+  Select, 
+  Grid, 
+  useTheme,
+  InputAdornment
+} from "@mui/material";
+import { Search } from "@mui/icons-material";
 import { tokens } from "../../../config/theme";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import { AdapterDateFns } from "@mui/x-date-pickers/AdapterDateFns";
@@ -19,6 +31,16 @@ const LogFilterPanel = ({
   const theme = useTheme();
   const colors = tokens(theme.palette.mode);
   const [isExpanded, setIsExpanded] = useState(true);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [selectOpen, setSelectOpen] = useState(false);
+
+  // Filtrer les fichiers en fonction du terme de recherche
+  const filteredLogFiles = useMemo(() => {
+    if (!searchTerm) return logFiles;
+    return logFiles.filter(file => 
+      file.name.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+  }, [logFiles, searchTerm]);
 
   const handleLogFileChange = (e) => {
     const selectedLogFileName = e.target.value;
@@ -29,6 +51,20 @@ const LogFilterPanel = ({
     } else {
       updateFilter("logFile", null);
     }
+  };
+
+  const handleSearchChange = (e) => {
+    setSearchTerm(e.target.value);
+  };
+
+  const handleSelectOpen = () => {
+    setSelectOpen(true);
+  };
+
+  const handleSelectClose = () => {
+    setSelectOpen(false);
+    // Optionnel : réinitialiser la recherche quand on ferme
+    // setSearchTerm("");
   };
 
   const handleTimeFilterTypeChange = (e) => {
@@ -61,6 +97,7 @@ const LogFilterPanel = ({
 
   const handleResetFilters = () => {
     resetFilters();
+    setSearchTerm(""); // Réinitialiser aussi la recherche
   };
 
   return (
@@ -74,43 +111,110 @@ const LogFilterPanel = ({
       }}
     >
       <Grid container spacing={2}>
-        {/* Sélection du fichier de logs */}
+        {/* Sélection du fichier de logs avec recherche */}
         <Grid item xs={12} md={4} sx={{ minWidth: 250 }}>
-  <FormControl fullWidth variant="outlined" sx={{ minWidth: 250 }}>
-    <InputLabel shrink id="log-file-label">Fichier de logs</InputLabel>
-    <Select
-      labelId="log-file-label"
-      id="log-file"
-      value={filters.logFile ? (typeof filters.logFile === 'object' ? filters.logFile.name : filters.logFile) : ''}
-      onChange={handleLogFileChange}
-      label="Fichier de logs"
-      displayEmpty
-      disabled={loading}
-      sx={{
-        minWidth: 250,
-        "& .MuiSelect-select": {
-          whiteSpace: "nowrap",
-          overflow: "hidden",
-          textOverflow: "ellipsis",
-          color: filters.logFile ? "inherit" : "#aaa"
-        }
-      }}
-    >
-      <MenuItem disabled value="">
-        <em>Sélectionner un fichier</em>
-      </MenuItem>
-      {logFiles.map((file) => (
-        <MenuItem key={file.name} value={file.name}>
-          {file.name}
-        </MenuItem>
-      ))}
-    </Select>
-  </FormControl>
-</Grid>
+          <FormControl fullWidth variant="outlined" sx={{ minWidth: 250 }}>
+            <InputLabel shrink id="log-file-label">Fichier de logs</InputLabel>
+            <Select
+              labelId="log-file-label"
+              id="log-file"
+              value={filters.logFile ? (typeof filters.logFile === 'object' ? filters.logFile.name : filters.logFile) : ''}
+              onChange={handleLogFileChange}
+              onOpen={handleSelectOpen}
+              onClose={handleSelectClose}
+              open={selectOpen}
+              label="Fichier de logs"
+              displayEmpty
+              disabled={loading}
+              sx={{
+                minWidth: 250,
+                "& .MuiSelect-select": {
+                  whiteSpace: "nowrap",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  color: filters.logFile ? "inherit" : "#aaa"
+                }
+              }}
+              MenuProps={{
+                PaperProps: {
+                  sx: {
+                    maxHeight: 300,
+                    "& .MuiMenuItem-root": {
+                      color: theme.palette.mode === 'dark' ? colors.grey[100] : 'inherit',
+                    }
+                  }
+                }
+              }}
+            >
+              {/* Champ de recherche en haut de la liste */}
+              <Box sx={{ 
+                px: 2, 
+                py: 1, 
+                position: 'sticky', 
+                top: 0, 
+                backgroundColor: theme.palette.background.paper, 
+                zIndex: 1,
+                borderBottom: `1px solid ${colors.grey[300]}`
+              }}>
+                <TextField
+                  size="small"
+                  placeholder="Rechercher un fichier..."
+                  value={searchTerm}
+                  onChange={handleSearchChange}
+                  variant="outlined"
+                  fullWidth
+                  InputProps={{
+                    startAdornment: (
+                      <InputAdornment position="start">
+                        <Search sx={{ color: colors.grey[300], fontSize: '1.2rem' }} />
+                      </InputAdornment>
+                    ),
+                  }}
+                  sx={{
+                    "& .MuiOutlinedInput-root": {
+                      backgroundColor: theme.palette.mode === 'dark' ? colors.primary[500] : '#f5f5f5',
+                      color: theme.palette.mode === 'dark' ? colors.grey[100] : 'inherit',
+                      "& fieldset": {
+                        borderColor: colors.grey[400],
+                      },
+                      "&:hover fieldset": {
+                        borderColor: colors.grey[300],
+                      },
+                      "&.Mui-focused fieldset": {
+                        borderColor: colors.primary[500],
+                      },
+                    },
+                    "& .MuiInputBase-input::placeholder": {
+                      color: colors.grey[400],
+                    }
+                  }}
+                  // Empêcher la fermeture du menu quand on clique dans le champ de recherche
+                  onMouseDown={(e) => e.stopPropagation()}
+                  onClick={(e) => e.stopPropagation()}
+                />
+              </Box>
 
+              <MenuItem disabled value="">
+                <em>Sélectionner un fichier</em>
+              </MenuItem>
+              
+              {filteredLogFiles.length > 0 ? (
+                filteredLogFiles.map((file) => (
+                  <MenuItem key={file.name} value={file.name}>
+                    {file.name}
+                  </MenuItem>
+                ))
+              ) : (
+                searchTerm && (
+                  <MenuItem disabled>
+                    <em>Aucun fichier trouvé pour "{searchTerm}"</em>
+                  </MenuItem>
+                )
+              )}
+            </Select>
+          </FormControl>
+        </Grid>
 
-
-        
         {/* Type de filtre temporel */}
         <Grid item xs={12} md={2}>
           <FormControl fullWidth>

@@ -1,54 +1,91 @@
-import { useState, useEffect } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
-  Box,
-  Typography,
-  TextField,
-  Button,
-  FormControl,
-  InputLabel,
-  Select,
-  MenuItem,
-  FormHelperText,
-  Alert,
-  Paper,
-  Grid,
-  useTheme,
-  FormControlLabel,
-  Switch,
-  CircularProgress,
-  Divider,
-  Stepper,
-  Step,
-  StepLabel,
-  Chip,
-  Card
+  Box, Paper, Typography, Stepper, Step, StepLabel, Button, Alert, CircularProgress, Dialog, DialogTitle, DialogActions,
+  Tabs, Tab, Snackbar, Divider, Fade, Grid
 } from '@mui/material';
-import {
-  Search as SearchIcon,
-  TrendingUp as TrendingUpIcon,
-  ListAlt as ListAltIcon,
-  Save as SaveIcon,
-  ArrowBack as ArrowBackIcon,
-  Notifications as NotificationsIcon,
-  Info as InfoIcon
-} from '@mui/icons-material';
-import { tokens } from '../../../config/theme';
+import HelpIcon from '@mui/icons-material/HelpOutline';
+import CategoryIcon from '@mui/icons-material/Category';
+import EditIcon from '@mui/icons-material/Edit';
+import TipsAndUpdatesIcon from '@mui/icons-material/TipsAndUpdates';
 import useAlertRules from '../hooks/useAlertRules';
+import CommonFields from './CommonFields';
+import EsQueryRuleForm from './EsQueryRuleForm';
+import IndexThresholdRuleForm from './IndexThresholdRuleForm';
+import LogsThresholdRuleForm from './LogsThresholdRuleForm';
+import NotificationsStep from './NotificationsStep';
+
+const steps = ["Type d’alerte", "Conditions", "Notifications"];
+
+const tutorialContent = {
+  types: `
+Types d’alerte :
+- Recherche logs : Détecte des événements (ex. erreurs 500).
+- Seuil métriques : Surveille des valeurs (ex. CPU > 80%).
+- Seuil logs : Compte les événements (ex. >100 erreurs).
+  `,
+  fields: `
+Champs clés :
+- Nom : Ex. "Erreur serveur".
+- Description : But de l’alerte.
+- Importance : Information à Critique.
+- Seuil : Valeur déclenchante.
+- Durée : Période surveillée.
+  `,
+  tips: `
+Conseils :
+- Nommez clairement vos alertes.
+- Testez les requêtes dans Kibana.
+- Vérifiez avant d’activer.
+  `
+};
+
+const notificationOptions = [
+  { id: "680c9d91-fd7b-40b0-92c8-69743163ca91", label: "Email" },
+  { id: "1baa873e-8e07-4495-9af0-592a8e9d6822", label: "Monitorix" }
+];
+
+const getDefaultTypeSpecificFields = () => ({
+  esQuery: {
+    index: ['logs-*'],
+    esQuery: '{"query":{"match_all":{}}}',
+    timeField: '@timestamp',
+    threshold: [1000],
+    thresholdComparator: '>',
+    timeWindowSize: 5,
+    timeWindowUnit: 'm',
+    aggType: 'count',
+    groupBy: 'all',
+    termSize: 5,
+    excludeHitsFromPreviousRun: false,
+    sourceFields: [],
+  },
+  indexThreshold: {
+    index: ['logs-*'],
+    timeField: '@timestamp',
+    aggType: 'count',
+    threshold: [1000],
+    thresholdComparator: '>',
+    timeWindowSize: 5,
+    timeWindowUnit: 'm',
+    groupBy: 'all',
+    filterQuery: '',
+  },
+  logsThreshold: {
+    logView: { type: 'log-view-reference', logViewId: 'default' },
+    count: { value: 75, comparator: 'more than' },
+    criteria: [{ field: 'log.level', comparator: 'equals', value: 'error' }],
+    timeSize: 5,
+    timeUnit: 'm',
+  },
+});
 
 const AlertRuleForm = () => {
-  const theme = useTheme();
-  const colors = tokens(theme.palette.mode);
   const navigate = useNavigate();
-  const { ruleId } = useParams();
-  const isEditMode = Boolean(ruleId);
+  const { loading, error, createRule } = useAlertRules();
 
-  const { currentRule, loading, error, fetchRuleById, createRule, updateRule } = useAlertRules();
-
-  // État pour le type de règle
+  const [activeStep, setActiveStep] = useState(0);
   const [ruleType, setRuleType] = useState('.es-query');
-  
-  // Champs communs à toutes les règles
   const [commonFields, setCommonFields] = useState({
     name: '',
     description: '',
@@ -56,439 +93,375 @@ const AlertRuleForm = () => {
     risk_score: 21,
     severity: 'low',
     isActive: true,
-    notificationChannels: []
+    notificationChannels: [],
   });
-
-  // Champs spécifiques par type de règle
-  const [typeSpecificFields, setTypeSpecificFields] = useState({
-    // ES Query
-    esQuery: {
-      index: ['logs-*'],
-      esQuery: '{"query":{"match_all":{}}}',
-      timeField: '@timestamp',
-      threshold: [1000],
-      thresholdComparator: '>',
-      timeWindowSize: 5,
-      timeWindowUnit: 'm',
-      aggType: 'count',
-      groupBy: 'all',
-      termSize: 5,
-      excludeHitsFromPreviousRun: false,
-      sourceFields: []
-    },
-    // Index Threshold
-    indexThreshold: {
-      index: ['logs-*'],
-      timeField: '@timestamp',
-      aggType: 'count',
-      threshold: [1000],
-      thresholdComparator: '>',
-      timeWindowSize: 5,
-      timeWindowUnit: 'm',
-      groupBy: 'all'
-    },
-    // Logs Threshold
-    logsThreshold: {
-      logView: {
-        type: 'log-view-reference',
-        logViewId: 'default'
-      },
-      count: {
-        value: 75,
-        comparator: 'more than'
-      },
-      criteria: [
-        {
-          field: 'log.level',
-          comparator: 'equals',
-          value: 'error'
-        }
-      ],
-      timeSize: 5,
-      timeUnit: 'm'
-    }
-  });
-
+  const [typeSpecificFields, setTypeSpecificFields] = useState(getDefaultTypeSpecificFields());
+  const [email, setEmail] = useState('');
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState(null);
   const [submitSuccess, setSubmitSuccess] = useState(false);
-  const [activeStep, setActiveStep] = useState(0);
+  const [tutorialOpen, setTutorialOpen] = useState(false);
+  const [tutorialTab, setTutorialTab] = useState(0);
+  const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'info' });
 
-  const steps = ['Type de règle', 'Configuration', 'Notifications'];
+  const handleCommonFieldsChange = updatedFields => setCommonFields(updatedFields);
+  const handleTypeSpecificChange = (type, value) => setTypeSpecificFields(fields => ({ ...fields, [type]: value }));
+  const handleNotificationsChange = value => setCommonFields(fields => ({ ...fields, notificationChannels: value }));
 
-  // Chargement des données en mode édition
-  useEffect(() => {
-    if (isEditMode && ruleId) {
-      fetchRuleById(ruleId).then(rule => {
-        if (rule) {
-          setRuleType(rule.rule_type_id);
-          setCommonFields({
-            name: rule.name,
-            description: rule.description || '',
-            tags: rule.tags || [],
-            risk_score: rule.risk_score || 21,
-            severity: rule.severity || 'low',
-            isActive: rule.enabled,
-            notificationChannels: rule.actions?.map(action => action.id) || []
-          });
-          
-          // Extraction des paramètres spécifiques selon le type
-          if (rule.params) {
-            if (rule.rule_type_id === '.es-query') {
-              setTypeSpecificFields(prev => ({
-                ...prev,
-                esQuery: {
-                  index: rule.params.index || ['logs-*'],
-                  esQuery: typeof rule.params.query === 'string' ? rule.params.query : JSON.stringify(rule.params.query || {}),
-                  timeField: rule.params.timeField || '@timestamp',
-                  threshold: rule.params.threshold || 1
-                }
-              }));
-            } else if (rule.rule_type_id === '.index-threshold') {
-              setTypeSpecificFields(prev => ({
-                ...prev,
-                indexThreshold: {
-                  index: rule.params.index || ['logs-*'],
-                  timeField: rule.params.timeField || '@timestamp',
-                  aggType: rule.params.aggType || 'count',
-                  threshold: rule.params.threshold || 1000,
-                  thresholdComparator: rule.params.thresholdComparator || '>',
-                  filterQuery: typeof rule.params.filterQuery === 'string' ? rule.params.filterQuery : JSON.stringify(rule.params.filterQuery || {})
-                }
-              }));
-            } else if (rule.rule_type_id === 'logs.alert.document.count') {
-              setTypeSpecificFields(prev => ({
-                ...prev,
-                logsThreshold: rule.params
-              }));
-            }
+  // --------- VALIDATION ---------
+  const validateForm = () => {
+    const newErrors = {};
+    if (activeStep === 0) {
+      if (!commonFields.name) newErrors.name = "Nom requis";
+      if (!commonFields.description) newErrors.description = "Description requise";
+    } else if (activeStep === 1) {
+      if (ruleType === '.es-query') {
+        if (!typeSpecificFields.esQuery.index?.length) newErrors.index = "Source requise";
+        if (!typeSpecificFields.esQuery.timeField) newErrors.timeField = "Champ date requis";
+        if (!typeSpecificFields.esQuery.esQuery) newErrors.esQuery = "Requête requise";
+        try {
+          JSON.parse(typeSpecificFields.esQuery.esQuery);
+        } catch (e) {
+          newErrors.esQuery = "Requête JSON invalide";
+        }
+        if (!typeSpecificFields.esQuery.threshold?.length) newErrors.threshold = "Seuil requis";
+        if (!typeSpecificFields.esQuery.thresholdComparator) newErrors.thresholdComparator = "Condition requise";
+        if (!typeSpecificFields.esQuery.timeWindowSize) newErrors.timeWindowSize = "Durée requise";
+        if (!typeSpecificFields.esQuery.timeWindowUnit) newErrors.timeWindowUnit = "Unité requise";
+      } else if (ruleType === '.index-threshold') {
+        if (!typeSpecificFields.indexThreshold.index?.length) newErrors.index = "Source requise";
+        if (!typeSpecificFields.indexThreshold.timeField) newErrors.timeField = "Champ date requis";
+        if (!typeSpecificFields.indexThreshold.aggType) newErrors.aggType = "Calcul requis";
+        if (!typeSpecificFields.indexThreshold.threshold?.length) newErrors.threshold = "Seuil requis";
+        if (!typeSpecificFields.indexThreshold.thresholdComparator) newErrors.thresholdComparator = "Condition requise";
+        if (!typeSpecificFields.indexThreshold.timeWindowSize) newErrors.timeWindowSize = "Durée requise";
+        if (!typeSpecificFields.indexThreshold.timeWindowUnit) newErrors.timeWindowUnit = "Unité requise";
+        if (typeSpecificFields.indexThreshold.aggType !== 'count' && !typeSpecificFields.indexThreshold.aggField) {
+          newErrors.aggField = "Champ calcul requis";
+        }
+        if (typeSpecificFields.indexThreshold.groupBy === 'top' && !typeSpecificFields.indexThreshold.termField) {
+          newErrors.termField = "Champ regroupement requis";
+        }
+        if (typeSpecificFields.indexThreshold.filterQuery) {
+          try {
+            JSON.parse(typeSpecificFields.indexThreshold.filterQuery);
+          } catch (e) {
+            newErrors.filterQuery = "Filtre JSON invalide";
           }
         }
-      }).catch(err => {
-        setSubmitError(`Erreur lors du chargement de la règle: ${err.message}`);
-      });
+      } else if (ruleType === 'logs.alert.document.count') {
+        if (!typeSpecificFields.logsThreshold.count?.value) newErrors.count = { value: "Nombre requis" };
+        if (!typeSpecificFields.logsThreshold.count?.comparator) newErrors.count = { ...newErrors.count, comparator: "Condition requise" };
+        if (!typeSpecificFields.logsThreshold.timeSize) newErrors.timeSize = "Durée requise";
+        if (!typeSpecificFields.logsThreshold.timeUnit) newErrors.timeUnit = "Unité requise";
+      }
+    } else if (activeStep === 2) {
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        newErrors.email = "Email invalide";
+      }
     }
-  }, [isEditMode, ruleId, fetchRuleById]);
-
-  const handleCommonFieldChange = (e) => {
-    const { name, value, checked, type } = e.target;
-    setCommonFields(prev => ({
-      ...prev,
-      [name]: type === 'checkbox' ? checked : value
-    }));
+    setErrors(newErrors);
+    if (Object.keys(newErrors).length > 0) {
+      setSnackbar({ open: true, message: 'Corrigez les erreurs avant de continuer.', severity: 'error' });
+    }
+    return Object.keys(newErrors).length === 0;
   };
 
-  const handleSpecificFieldChange = (ruleType, field, value) => {
-    setTypeSpecificFields(prev => ({
-      ...prev,
-      [ruleType]: {
-        ...prev[ruleType],
-        [field]: value
-      }
-    }));
-  };
-
-  const handleLogsThresholdChange = (section, field, value) => {
-    setTypeSpecificFields(prev => ({
-      ...prev,
-      logsThreshold: {
-        ...prev.logsThreshold,
-        [section]: {
-          ...prev.logsThreshold[section],
-          [field]: value
+  // --------- RESUME ---------
+  const generateSummary = () => {
+    const severityMap = { low: 'Information', medium: 'Moyen', high: 'Élevé', critical: 'Critique' };
+    const typeMap = {
+      '.es-query': 'Recherche logs',
+      '.index-threshold': 'Seuil métriques',
+      'logs.alert.document.count': 'Seuil logs'
+    };
+    let summary = "Nom : " + commonFields.name + "\n"
+      + "Description : " + commonFields.description + "\n"
+      + "Type : " + typeMap[ruleType] + "\n"
+      + "Importance : " + severityMap[commonFields.severity] + "\n"
+      + "Score risque : " + commonFields.risk_score + "\n"
+      + "Active : " + (commonFields.isActive ? "Oui" : "Non") + "\n"
+      + "Notifications : " + (commonFields.notificationChannels.map(id => {
+        const found = notificationOptions.find(o => o.id === id);
+        return found ? found.label : id;
+      }).join(', ') || "Aucune") + "\n";
+    if (email) summary += "Email : " + email + "\n";
+    switch (ruleType) {
+      case '.es-query':
+        summary += "Source : " + typeSpecificFields.esQuery.index.join(', ')
+          + "\n**Requête** : " + typeSpecificFields.esQuery.esQuery.substring(0, 50) + "..."
+          + "\n**Seuil** : " + typeSpecificFields.esQuery.threshold[0] + " " + typeSpecificFields.esQuery.thresholdComparator
+          + "\n**Durée** : " + typeSpecificFields.esQuery.timeWindowSize + " " + typeSpecificFields.esQuery.timeWindowUnit;
+        break;
+      case '.index-threshold':
+        summary += "Source : " + typeSpecificFields.indexThreshold.index.join(', ')
+          + "\n**Calcul** : " + typeSpecificFields.indexThreshold.aggType
+          + (typeSpecificFields.indexThreshold.aggField ? " sur " + typeSpecificFields.indexThreshold.aggField : "")
+          + "\n**Seuil** : " + typeSpecificFields.indexThreshold.threshold[0] + " " + typeSpecificFields.indexThreshold.thresholdComparator
+          + "\n**Durée** : " + typeSpecificFields.indexThreshold.timeWindowSize + " " + typeSpecificFields.indexThreshold.timeWindowUnit;
+        if (typeSpecificFields.indexThreshold.groupBy === 'top') {
+          summary += "\n**Regroupement** : Top " + (typeSpecificFields.indexThreshold.termSize || 5) + " par " + typeSpecificFields.indexThreshold.termField;
         }
-      }
-    }));
+        if (typeSpecificFields.indexThreshold.filterQuery) {
+          summary += "\n**Filtre** : " + typeSpecificFields.indexThreshold.filterQuery.substring(0, 50) + "...";
+        }
+        break;
+      case 'logs.alert.document.count':
+        summary += "Événements : " + typeSpecificFields.logsThreshold.count.value + " " + typeSpecificFields.logsThreshold.count.comparator
+          + "\n**Critères** : "
+          + (typeSpecificFields.logsThreshold.criteria && typeSpecificFields.logsThreshold.criteria.length > 0
+              ? typeSpecificFields.logsThreshold.criteria.map(function(c) {
+                  return c.field + " " + c.comparator + " " + c.value;
+                }).join(', ')
+              : "Aucun")
+          + "\n**Durée** : " + typeSpecificFields.logsThreshold.timeSize + " " + typeSpecificFields.logsThreshold.timeUnit;
+        break;
+    }
+    return summary;
   };
 
-const transformToKibanaRule = () => {
-  const baseRule = {
-    name: commonFields.name,
-    tags: commonFields.tags,
-    consumer: ruleType === '.es-query' ? 'stackAlerts' : 'alerts',
-    schedule: { interval: '1m' },
-    rule_type_id: ruleType,
-    actions: commonFields.notificationChannels.map(channel => {
-      const isMonitorix = channel === '1baa873e-8e07-4495-9af0-592a8e9d6822';
-      return {
-        group: getActionGroup(ruleType),
-        id: channel,
-        params: isMonitorix
-          ? {
-              documents: [
-                {
+  // --------- KIBANA TRANSFORM ---------
+  const transformToKibanaRule = () => {
+    const severityMap = { low: 'Information', medium: 'Moyen', high: 'Élevé', critical: 'Critique' };
+    const generateDetailedMessage = () => {
+      const baseMessage =
+        "[" + new Date().toISOString() + "] Alerte " + ruleType + " - " + commonFields.name + "\n\n" +
+        "Description : " + (commonFields.description || 'Aucune') + "\n" +
+        "Importance : " + (severityMap[commonFields.severity] || 'Inconnue') + "\n" +
+        "Score risque : " + (commonFields.risk_score || 'Aucun') + "\n" +
+        "Tags : " + (commonFields.tags && commonFields.tags.length > 0 ? commonFields.tags.join(', ') : 'Aucun') + "\n";
+
+      switch (ruleType.toLowerCase()) {
+        case '.index-threshold':
+          return baseMessage +
+            "\n**Configuration seuil** :\n" +
+            "- Calcul : " + typeSpecificFields.indexThreshold.aggType + "\n" +
+            (typeSpecificFields.indexThreshold.aggField ? "- Champ calcul : " + typeSpecificFields.indexThreshold.aggField + "\n" : "") +
+            "- Seuil : " + typeSpecificFields.indexThreshold.threshold + "\n" +
+            "- Condition : " + typeSpecificFields.indexThreshold.thresholdComparator + "\n" +
+            "- Durée : " + typeSpecificFields.indexThreshold.timeWindowSize + " " + typeSpecificFields.indexThreshold.timeWindowUnit + "\n" +
+            "- Source : " + typeSpecificFields.indexThreshold.index.join(', ') + "\n" +
+            "- Champ date : " + typeSpecificFields.indexThreshold.timeField + "\n" +
+            (typeSpecificFields.indexThreshold.filterQuery ? "- Filtre : " + typeSpecificFields.indexThreshold.filterQuery + "\n" : "") +
+            "Variables :\n" +
+            "- Valeur : {{valueurRules}}\n" +
+            "- Seuil : {{threshold}}\n";
+        case '.es-query':
+          return baseMessage +
+            "\n**Configuration recherche** :\n" +
+            "- Recherche : " + typeSpecificFields.esQuery.esQuery.substring(0, 200) +
+            (typeSpecificFields.esQuery.esQuery.length > 200 ? "..." : "") + "\n" +
+            "- Seuil : " + typeSpecificFields.esQuery.threshold + "\n" +
+            "- Condition : " + typeSpecificFields.esQuery.thresholdComparator + "\n" +
+            "- Durée : " + typeSpecificFields.esQuery.timeWindowSize + " " + typeSpecificFields.esQuery.timeWindowUnit + "\n" +
+            "- Calcul : " + typeSpecificFields.esQuery.aggType + "\n" +
+            "- Champ date : " + typeSpecificFields.esQuery.timeField + "\n" +
+            "Variables :\n" +
+            "- Résultats : {{value}}\n" +
+            "- Seuil : {{threshold}}\n";
+        case 'logs.alert.document.count':
+          return baseMessage +
+            "\n**Configuration logs** :\n" +
+            "- Événements : " + typeSpecificFields.logsThreshold.count.value + "\n" +
+            "- Condition : " + typeSpecificFields.logsThreshold.count.comparator + "\n" +
+            "- Critères : " +
+            (typeSpecificFields.logsThreshold.criteria && typeSpecificFields.logsThreshold.criteria.length > 0
+              ? typeSpecificFields.logsThreshold.criteria.map(c => c.field + " : " + c.comparator + " : " + c.value).join(', ')
+              : "Aucun") + "\n" +
+            "- Durée : " + typeSpecificFields.logsThreshold.timeSize + " " + typeSpecificFields.logsThreshold.timeUnit + "\n";
+        default:
+          return baseMessage + "\nType non spécifié";
+      }
+    };
+
+    const getActionGroup = (ruleType) => {
+      switch (ruleType.toLowerCase()) {
+        case '.es-query': return 'query matched';
+        case '.index-threshold': return 'threshold met';
+        case 'logs.alert.document.count': return 'logs.threshold.fired';
+        default: return 'default';
+      }
+    };
+
+    const message = generateDetailedMessage();
+    const baseRule = {
+      name: commonFields.name || 'Sans nom',
+      description: commonFields.description || '',
+      tags: commonFields.tags || [],
+      risk_score: commonFields.risk_score || 21,
+      severity: commonFields.severity || 'low',
+      enabled: Boolean(commonFields.isActive),
+      consumer: ruleType === '.es-query' ? 'stackAlerts' : 'alerts',
+      schedule: { interval: '1m' },
+      rule_type_id: ruleType,
+      actions: commonFields.notificationChannels?.map(channel => {
+        const isMonitorix = channel === '1baa873e-8e07-4495-9af0-592a8e9d6822';
+        return {
+          group: getActionGroup(ruleType),
+          id: channel,
+          params: isMonitorix
+            ? {
+                documents: [{
                   alertName: commonFields.name,
-                  message: `Alerte détectée pour la règle ${commonFields.name}`,
-                  timestamp: new Date().toISOString(),
-                  severity: commonFields.severity,
+                  message: message,
+                  timestamp: '{{context_trigger_time}}',
+                  severity: commonFields.severity || 'low',
                   isRead: false,
                   readBy: null,
                   readAt: null,
                   rule: {
-                    type: 'threshold',
-                    name: commonFields.name
+                    type: ruleType === '.index-threshold' ? 'threshold' : 
+                      ruleType === '.es-query' ? 'query' : 'log',
+                    name: commonFields.name || 'Sans nom',
                   },
-                  event: {
-                    kind: 'signal'
-                  }
-                }
-              ]
-            }
-          : {
-              message: getActionMessage(ruleType, commonFields.name),
-              subject: 'Alert',
-              to: ['ihebroom10@gmail.com']
-            },
-        frequency: {
-          notify_when: 'onActionGroupChange',
-          throttle: null,
-          summary: false
-        }
-      };
-    }),
-    alert_delay: {
-      active: 1
-    },
-  };
+                  action: { kind: 'signal' },
+                }],
+              }
+            : {
+                message: "Alerte " + commonFields.severity + ": " + commonFields.name + "\n" + message,
+                subject: "Alerte " + commonFields.severity + " - " + commonFields.name,
+                to: email ? [email] : ['iheb@gmail.com'],
+              },
+          frequency: {
+            notify_when: 'onActionGroupChange',
+            throttle: null,
+            summary: false,
+          },
+        };
+      }),
+      alertDelay: { active: 1 },
+    };
 
-  let params = {};
-  switch(ruleType) {
-    case '.es-query':
-      params = {
-        searchType: 'esQuery',
-        esQuery: typeSpecificFields.esQuery.esQuery,
-        index: typeSpecificFields.esQuery.index,
-        timeField: typeSpecificFields.esQuery.timeField,
-        threshold: typeSpecificFields.esQuery.threshold,
-        thresholdComparator: typeSpecificFields.esQuery.thresholdComparator,
-        timeWindowSize: typeSpecificFields.esQuery.timeWindowSize,
-        timeWindowUnit: typeSpecificFields.esQuery.timeWindowUnit,
-        aggType: typeSpecificFields.esQuery.aggType,
-        groupBy: typeSpecificFields.esQuery.groupBy,
-        termSize: typeSpecificFields.esQuery.termSize,
-        excludeHitsFromPreviousRun: typeSpecificFields.esQuery.excludeHitsFromPreviousRun,
-        sourceFields: typeSpecificFields.esQuery.sourceFields
-      };
-      break;
-
-    case '.index-threshold':
-      params = {
-        index: typeSpecificFields.indexThreshold.index,
-        timeField: typeSpecificFields.indexThreshold.timeField,
-        aggType: typeSpecificFields.indexThreshold.aggType,
-        threshold: typeSpecificFields.indexThreshold.threshold,
-        thresholdComparator: typeSpecificFields.indexThreshold.thresholdComparator,
-        timeWindowSize: typeSpecificFields.indexThreshold.timeWindowSize,
-        timeWindowUnit: typeSpecificFields.indexThreshold.timeWindowUnit,
-        groupBy: typeSpecificFields.indexThreshold.groupBy
-      };
-      if (typeSpecificFields.indexThreshold.aggType !== 'count') {
-        params.aggField = typeSpecificFields.indexThreshold.aggField;
-      }
-      break;
-
-    case 'logs.alert.document.count':
-      params = {
-        logView: typeSpecificFields.logsThreshold.logView,
-        count: typeSpecificFields.logsThreshold.count,
-        criteria: typeSpecificFields.logsThreshold.criteria,
-        timeSize: typeSpecificFields.logsThreshold.timeSize,
-        timeUnit: typeSpecificFields.logsThreshold.timeUnit
-      };
-      break;
-
-    default:
-      params = {};
-  }
-
-  return {
-    ...baseRule,
-    params
-  };
-};
-
-  // Helpers pour les actions
-  const getActionGroup = (ruleType) => {
-    switch(ruleType) {
-      case '.es-query': return 'query matched';
-      case '.index-threshold': return 'threshold met';
-      case 'logs.alert.document.count': return 'logs.threshold.fired';
-      default: return 'default';
-    }
-  };
-
-  const getActionMessage = (ruleType, ruleName) => {
-    switch(ruleType) {
+    let params = {};
+    switch (ruleType.toLowerCase()) {
       case '.es-query':
-        return `Elasticsearch query rule ${ruleName} is active:\n\n- Value: {{context.value}}\n- Conditions Met: {{context.conditions}} over {{rule.params.timeWindowSize}}{{rule.params.timeWindowUnit}}\n- Timestamp: {{context.date}}\n- Link: {{context.link}}`;
+        params = {
+          searchType: 'esQuery',
+          esQuery: JSON.parse(typeSpecificFields.esQuery?.esQuery || '{"query":{"match_all":{}}}'),
+          index: typeSpecificFields.esQuery.index || [],
+          timeField: typeSpecificFields.esQuery.timeField || '@timestamp',
+          threshold: typeSpecificFields.esQuery.threshold || [1000],
+          thresholdComparator: typeSpecificFields.esQuery.thresholdComparator || '>',
+          timeWindowSize: typeSpecificFields.esQuery.timeWindowSize || 5,
+          timeWindowUnit: typeSpecificFields.esQuery.timeWindowUnit || 'm',
+          aggType: typeSpecificFields.esQuery.aggType || 'count',
+          groupBy: typeSpecificFields.esQuery.groupBy || 'all',
+          termSize: typeSpecificFields.esQuery.termSize || 5,
+          excludeHitsFromPreviousRun: typeSpecificFields.esQuery.excludeHitsFromPreviousRun || false,
+          sourceFields: typeSpecificFields.esQuery.sourceFields || [],
+        };
+        break;
       case '.index-threshold':
-        return `Rule ${ruleName} is active for group {{context.group}}:\n\n- Value: {{context.value}}\n- Conditions Met: {{context.conditions}} over {{rule.params.timeWindowSize}}{{rule.params.timeWindowUnit}}\n- Timestamp: {{context.date}}`;
+        params = {
+          index: typeSpecificFields.indexThreshold.index || [],
+          timeField: typeSpecificFields.indexThreshold.timeField || '@timestamp',
+          aggType: typeSpecificFields.indexThreshold.aggType || 'count',
+          threshold: typeSpecificFields.indexThreshold.threshold || [1000],
+          thresholdComparator: typeSpecificFields.indexThreshold.thresholdComparator || '>',
+          timeWindowSize: typeSpecificFields.indexThreshold.timeWindowSize || 5,
+          timeWindowUnit: typeSpecificFields.indexThreshold.timeWindowUnit || 'm',
+          groupBy: typeSpecificFields.indexThreshold.groupBy || 'all',
+        };
+        if (typeSpecificFields.indexThreshold.aggType !== 'count') {
+          params.aggField = typeSpecificFields.indexThreshold.aggField || '';
+        }
+        if (typeSpecificFields.indexThreshold.groupBy === 'top') {
+          params.termField = typeSpecificFields.indexThreshold.termField || '';
+          params.termSize = typeSpecificFields.indexThreshold.termSize || 5;
+        }
+        if (typeSpecificFields.indexThreshold.filterQuery) {
+          params.filterQuery = JSON.parse(typeSpecificFields.indexThreshold.filterQuery || '{}');
+        }
+        break;
       case 'logs.alert.document.count':
-        return `{{context.reason}}\n\n${ruleName} is active.\n\n{{^context.isRatio}}{{#context.group}}{{context.group}} - {{/context.group}}{{context.matchingDocuments}} log entries have matched the following conditions: {{context.conditions}}{{/context.isRatio}}\n{{#context.isRatio}}{{#context.group}}{{context.group}} - {{/context.group}} Ratio of the count of log entries matching {{context.numeratorConditions}} to the count of log entries matching {{context.denominatorConditions}} was {{context.ratio}}{{/context.isRatio}}\n\n[View alert details]({{context.alertDetailsUrl}})`;
-      default:
-        return `Alert ${ruleName} triggered`;
+        params = {
+          logView: typeSpecificFields.logsThreshold.logView || { type: 'log-view-reference', logViewId: 'default' },
+          count: typeSpecificFields.logsThreshold.count || { value: 75, comparator: 'more than' },
+          criteria: typeSpecificFields.logsThreshold.criteria || [],
+          timeSize: typeSpecificFields.logsThreshold.timeSize || 5,
+          timeUnit: typeSpecificFields.logsThreshold.timeUnit || 'm',
+        };
+        break;
     }
+    return { ...baseRule, params };
   };
 
-  const validateForm = () => {
-    const newErrors = {};
-    
-    if (!commonFields.name.trim()) newErrors.name = "Nom requis";
-    if (!commonFields.description.trim()) newErrors.description = "Description requise";
-    
-    try {
-      switch(ruleType) {
-       /* case '.es-query':
-          if (!typeSpecificFields.esQuery.index.length) newErrors.esIndex = "Index requis";
-          if (isNaN(typeSpecificFields.esQuery.threshold)) newErrors.threshold = "Threshold requis";
-          JSON.parse(typeSpecificFields.esQuery.query);
-          break;*/
-        
-        case '.index-threshold':
-          if (!typeSpecificFields.indexThreshold.index.length) newErrors.indexThresholdIndex = "Index requis";
-          if (isNaN(typeSpecificFields.indexThreshold.threshold)) newErrors.indexThreshold = "Threshold requis";
-          JSON.parse(typeSpecificFields.indexThreshold.filterQuery);
-          break;
-        
-        case 'logs.alert.document.count':
-          if (isNaN(typeSpecificFields.logsThreshold.count.value)) {
-            newErrors.logsCount = "Valeur numérique requise";
-          }
-          break;
-      }
-    } catch (err) {
-      if (ruleType === '.es-query') {
-        newErrors.query = "JSON invalide";
-      } else if (ruleType === '.index-threshold') {
-        newErrors.filterQuery = "JSON invalide";
-      }
-    }
-    
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
-
-  const validateStep = () => {
-    if (activeStep === 0) return true;
-    if (activeStep === 1) return validateForm();
-    if (activeStep === 2) return true;
-    return true;
-  };
-
+  // --------- STEP HANDLERS ---------
   const handleNext = () => {
-    if (validateStep()) {
-      setSubmitError(null);
-      setActiveStep((prev) => prev + 1);
-    } else {
-      setSubmitError("Veuillez corriger les erreurs avant de continuer.");
+    console.log(`handleNext called at step ${activeStep}, validating form...`);
+    if (validateForm() && activeStep < steps.length - 1) {
+      console.log(`Validation passed, moving from step ${activeStep} to ${activeStep + 1}`);
+      setActiveStep(prev => prev + 1);
+      setSnackbar({ open: true, message: 'Étape validée', severity: 'success' });
     }
   };
 
   const handleBack = () => {
-    setSubmitError(null);
-    setActiveStep((prev) => prev - 1);
+    setActiveStep(prev => prev - 1);
+    setErrors({});
+    setSnackbar({ open: true, message: 'Retour à l’étape précédente', severity: 'info' });
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setSubmitError(null);
-    setSubmitSuccess(false);
-    
+ const handleSubmit = async () => {
+  console.log('handleSubmit called from button click');
+  setSubmitError(null);
+  setSubmitSuccess(false);
+
+  try {
     if (!validateForm()) return;
+    const kibanaRule = transformToKibanaRule();
+    await createRule(kibanaRule);
+    setSubmitSuccess(true);
+    setSnackbar({ open: true, message: 'Règle créée ! Redirection...', severity: 'success' });
+    setTimeout(() => {
+    navigate('/alert-rules', { replace: true });
+    }, 1500);
+  } catch (err) {
+    const errorMsg = err.message || 'Erreur création règle';
+    setSubmitError(errorMsg);
+    setSnackbar({ open: true, message: errorMsg, severity: 'error' });
+  }
+};
 
-    try {
-      const kibanaRule = transformToKibanaRule();
-      
-      if (isEditMode) {
-        await updateRule(ruleId, kibanaRule);
-      } else {
-        await createRule(kibanaRule);
-      }
-      
-      setSubmitSuccess(true);
-      setTimeout(() => navigate('/alert-rules'), 1500);
-    } catch (err) {
-      setSubmitError(err.message || "Erreur lors de la sauvegarde");
-    }
+  const handleTabChange = (event, newValue) => {
+    setTutorialTab(newValue);
   };
 
-  const handleCancel = () => {
-    navigate('/alert-rules');
-  };
-
-  const getRuleTypeIcon = (type) => {
-    switch(type) {
-      case '.es-query':
-        return <SearchIcon />;
-      case '.index-threshold':
-        return <TrendingUpIcon />;
-      case 'logs.alert.document.count':
-        return <ListAltIcon />;
-      default:
-        return null;
-    }
-  };
-
-  if (loading && isEditMode) {
+  if (loading) {
     return (
-      <Box display="flex" justifyContent="center" alignItems="center" height="70vh">
+      <Box display="flex" justifyContent="center" alignItems="center" height="600px">
         <CircularProgress />
       </Box>
     );
   }
 
-  if (error && isEditMode) {
+  if (error) {
     return (
       <Box m="20px">
-        <Alert severity="error">
-          Erreur lors du chargement: {error}
-        </Alert>
-        <Button
-          variant="outlined"
-          startIcon={<ArrowBackIcon />}
-          onClick={handleCancel}
-          sx={{ mt: 2 }}
-        >
-          Retour
-        </Button>
+        <Alert severity="error">{error}</Alert>
       </Box>
     );
   }
 
+  // --------- UI ---------
   return (
-    <Box m="20px">
-      <Paper elevation={3} sx={{ p: 4, backgroundColor: colors.primary[400] }}>
-        <Box display="flex" justifyContent="space-between" alignItems="center" mb={3}>
-          <Box display="flex" alignItems="center" gap={1}>
-            <Typography variant="h2" color={colors.grey[100]} fontWeight="bold">
-              {isEditMode ? 'MODIFIER UNE RÈGLE' : 'CRÉER UNE RÈGLE'}
-            </Typography>
-            {isEditMode && (
-              <Chip 
-                label={ruleType}
-                icon={getRuleTypeIcon(ruleType)}
-                variant="outlined"
-                sx={{ ml: 2 }}
-              />
-            )}
-          </Box>
+    <Box m={3} maxWidth="lg" mx="auto">
+      <Paper elevation={3} sx={{ p: { xs: 2, md: 4 }, borderRadius: '20px', boxShadow: '0 4px 20px rgba(0,0,0,0.07)' }}>
+        <Box display="flex" justifyContent="space-between" alignItems="center" mb={5} flexDirection={{ xs: 'column', md: 'row' }}>
+          <Typography variant="h4" fontWeight="bold" color="primary.main" mb={{ xs: 2, md: 0 }}>
+            Nouvelle alerte
+          </Typography>
           <Button
+            startIcon={<HelpIcon />}
+            onClick={() => setTutorialOpen(true)}
+            color="primary"
             variant="outlined"
-            startIcon={<ArrowBackIcon />}
-            onClick={handleCancel}
+            sx={{ borderRadius: '10px', padding: '10px 20px', borderWidth: 2, fontWeight: 600 }}
           >
-            Retour
+            Aide
           </Button>
         </Box>
-
-        {submitError && <Alert severity="error" sx={{ mb: 3 }}>{submitError}</Alert>}
-        {submitSuccess && (
-          <Alert severity="success" sx={{ mb: 3 }}>
-            Règle {isEditMode ? 'mise à jour' : 'créée'} avec succès!
-          </Alert>
-        )}
-
-        <Stepper activeStep={activeStep} sx={{ mb: 4 }}>
+        <Stepper activeStep={activeStep} sx={{ mb: 6 }}>
           {steps.map((label) => (
             <Step key={label}>
               <StepLabel>{label}</StepLabel>
@@ -496,438 +469,218 @@ const transformToKibanaRule = () => {
           ))}
         </Stepper>
 
-        <form onSubmit={handleSubmit}>
-          {activeStep === 0 && (
-            <Grid container spacing={3}>
-              <Grid item xs={12}>
-                <FormControl fullWidth error={!!errors.ruleType}>
-                  <InputLabel>Type de règle</InputLabel>
-                  <Select
-                    value={ruleType}
-                    onChange={(e) => setRuleType(e.target.value)}
-                    label="Type de règle"
-                    disabled={isEditMode}
-                  >
-                    <MenuItem value=".es-query">
-                      <Box display="flex" alignItems="center" gap={1}>
-                        <SearchIcon /> Elasticsearch Query
-                      </Box>
-                    </MenuItem>
-                    <MenuItem value=".index-threshold">
-                      <Box display="flex" alignItems="center" gap={1}>
-                        <TrendingUpIcon /> Index Threshold
-                      </Box>
-                    </MenuItem>
-                    <MenuItem value="logs.alert.document.count">
-                      <Box display="flex" alignItems="center" gap={1}>
-                        <ListAltIcon /> Logs Threshold
-                      </Box>
-                    </MenuItem>
-                  </Select>
-                  {errors.ruleType && <FormHelperText>{errors.ruleType}</FormHelperText>}
-                </FormControl>
-              </Grid>
-            </Grid>
-          )}
+        {submitError && (
+          <Alert severity="error" sx={{ mb: 3, borderRadius: '10px' }}>
+            {submitError}
+          </Alert>
+        )}
+        {submitSuccess && (
+          <Alert severity="success" sx={{ mb: 3, borderRadius: '10px' }}>
+            Règle créée ! Redirection...
+          </Alert>
+        )}
 
-          {activeStep === 1 && (
-            <Grid container spacing={3}>
-              {/* Champs communs */}
-              <Grid item xs={12}>
-                <TextField
-                  fullWidth
-                  variant="filled"
-                  label="Nom de la règle"
-                  name="name"
-                  value={commonFields.name}
-                  onChange={handleCommonFieldChange}
-                  error={!!errors.name}
-                  helperText={errors.name || "Nom descriptif de votre règle"}
-                  required
-                />
-              </Grid>
-
-              <Grid item xs={12}>
-                <TextField
-                  fullWidth
-                  variant="filled"
-                  label="Description"
-                  name="description"
-                  value={commonFields.description}
-                  onChange={handleCommonFieldChange}
-                  error={!!errors.description}
-                  helperText={errors.description || "Description de votre règle"}
-                  multiline
-                  rows={2}
-                  required
-                />
-              </Grid>
-
-              <Grid item xs={12} sm={6}>
-                <FormControl fullWidth variant="filled" error={!!errors.severity}>
-                  <InputLabel>Sévérité *</InputLabel>
-                  <Select
-                    name="severity"
-                    value={commonFields.severity}
-                    onChange={handleCommonFieldChange}
-                    required
-                  >
-                    <MenuItem value="low">Low</MenuItem>
-                    <MenuItem value="medium">Medium</MenuItem>
-                    <MenuItem value="high">High</MenuItem>
-                    <MenuItem value="critical">Critical</MenuItem>
-                  </Select>
-                  {errors.severity && <FormHelperText>{errors.severity}</FormHelperText>}
-                </FormControl>
-              </Grid>
-
-              <Grid item xs={12} sm={6}>
-                <TextField
-                  fullWidth
-                  variant="filled"
-                  label="Risk Score"
-                  name="risk_score"
-                  type="number"
-                  value={commonFields.risk_score}
-                  onChange={handleCommonFieldChange}
-                  error={!!errors.risk_score}
-                  helperText={errors.risk_score || "Score de risque (1-100)"}
-                  inputProps={{ min: 1, max: 100 }}
-                  required
-                />
-              </Grid>
-
-              <Grid item xs={12} sm={6}>
-                <FormControlLabel
-                  control={
-                    <Switch
-                      checked={commonFields.isActive}
-                      onChange={handleCommonFieldChange}
-                      name="isActive"
-                      color="secondary"
-                    />
-                  }
-                  label="Règle active"
-                />
-              </Grid>
-
-              <Grid item xs={12}>
-                <Divider sx={{ my: 2 }} />
-              </Grid>
-
-              {/* ES Query Rule */}
-              {ruleType === '.es-query' && (
-                <>
-                  <Grid item xs={12}>
-                    <TextField
-                      fullWidth
-                      variant="filled"
-                      label="Index Pattern"
-                      value={typeSpecificFields.esQuery.index.join(', ')}
-                      onChange={(e) => handleSpecificFieldChange('esQuery', 'index', e.target.value.split(',').map(item => item.trim()))}
-                      error={!!errors.esIndex}
-                      helperText={errors.esIndex || "Ex: logs-*, metrics-*"}
-                      required
-                    />
-                  </Grid>
-                  
-                  <Grid item xs={12}>
-                    <TextField
-                      fullWidth
-                      variant="filled"
-                      label="Elasticsearch Query (JSON)"
-                      value={typeSpecificFields.esQuery.esQuery}
-                      onChange={(e) => handleSpecificFieldChange('esQuery', 'esQuery', e.target.value)}
-                      error={!!errors.query}
-                      helperText={errors.query || "Query DSL JSON"}
-                      multiline
-                      rows={4}
-                      required
-                    />
-                  </Grid>
-                  
-                  <Grid item xs={6}>
-                    <TextField
-                      fullWidth
-                      variant="filled"
-                      label="Time Field"
-                      value={typeSpecificFields.esQuery.timeField}
-                      onChange={(e) => handleSpecificFieldChange('esQuery', 'timeField', e.target.value)}
-                      helperText="Field containing timestamp"
-                      required
-                    />
-                  </Grid>
-                  
-                  <Grid item xs={6}>
-                    <TextField
-                      fullWidth
-                      variant="filled"
-                      label="Threshold"
-                      type="number"
-                      value={typeSpecificFields.esQuery.threshold}
-                      onChange={(e) => handleSpecificFieldChange('esQuery', 'threshold', parseInt(e.target.value, 10))}
-                      error={!!errors.threshold}
-                      helperText={errors.threshold || "Seuil de déclenchement"}
-                      required
-                    />
-                  </Grid>
-                </>
-              )}
-
-              {/* Index Threshold Rule */}
-              {ruleType === '.index-threshold' && (
-                <>
-                  <Grid item xs={12}>
-                    <TextField
-                      fullWidth
-                      variant="filled"
-                      label="Index Pattern"
-                      value={typeSpecificFields.indexThreshold.index.join(', ')}
-                      onChange={(e) => handleSpecificFieldChange('indexThreshold', 'index', e.target.value.split(',').map(item => item.trim()))}
-                      error={!!errors.indexThresholdIndex}
-                      helperText={errors.indexThresholdIndex || "Ex: logs-*, metrics-*"}
-                      required
-                    />
-                  </Grid>
-                  
-                  <Grid item xs={6}>
-                    <TextField
-                      fullWidth
-                      variant="filled"
-                      label="Time Field"
-                      value={typeSpecificFields.indexThreshold.timeField}
-                      onChange={(e) => handleSpecificFieldChange('indexThreshold', 'timeField', e.target.value)}
-                      helperText="Field containing timestamp"
-                      required
-                    />
-                  </Grid>
-                  
-                  <Grid item xs={6}>
-                    <FormControl fullWidth variant="filled" required>
-                      <InputLabel>Aggregation Type</InputLabel>
-                      <Select
-                        value={typeSpecificFields.indexThreshold.aggType}
-                        onChange={(e) => handleSpecificFieldChange('indexThreshold', 'aggType', e.target.value)}
-                      >
-                        <MenuItem value="count">Count</MenuItem>
-                        <MenuItem value="avg">Average</MenuItem>
-                        <MenuItem value="sum">Sum</MenuItem>
-                        <MenuItem value="min">Min</MenuItem>
-                        <MenuItem value="max">Max</MenuItem>
-                      </Select>
-                    </FormControl>
-                  </Grid>
-                  
-                  {typeSpecificFields.indexThreshold.aggType !== 'count' && (
-                    <Grid item xs={12}>
-                      <TextField
-                        fullWidth
-                        variant="filled"
-                        label="Aggregation Field"
-                        value={typeSpecificFields.indexThreshold.aggField}
-                        onChange={(e) => handleSpecificFieldChange('indexThreshold', 'aggField', e.target.value)}
-                        helperText="Field to aggregate on"
-                        required
-                      />
-                    </Grid>
-                  )}
-                  
-                  <Grid item xs={6}>
-                    <TextField
-                      fullWidth
-                      variant="filled"
-                      label="Threshold"
-                      type="number"
-                      value={typeSpecificFields.indexThreshold.threshold}
-                      onChange={(e) => handleSpecificFieldChange('indexThreshold', 'threshold', parseFloat(e.target.value))}
-                      error={!!errors.indexThreshold}
-                      helperText={errors.indexThreshold || "Seuil de déclenchement"}
-                      required
-                    />
-                  </Grid>
-                  
-                  <Grid item xs={6}>
-                    <FormControl fullWidth variant="filled" required>
-                      <InputLabel>Comparator</InputLabel>
-                      <Select
-                        value={typeSpecificFields.indexThreshold.thresholdComparator}
-                        onChange={(e) => handleSpecificFieldChange('indexThreshold', 'thresholdComparator', e.target.value)}
-                      >
-                        <MenuItem value=">">Greater than</MenuItem>
-                        <MenuItem value=">=">Greater than or equal</MenuItem>
-                        <MenuItem value="<">Less than</MenuItem>
-                        <MenuItem value="<=">Less than or equal</MenuItem>
-                      </Select>
-                    </FormControl>
-                  </Grid>
-                  
-                  <Grid item xs={12}>
-                    <TextField
-                      fullWidth
-                      variant="filled"
-                      label="Filter Query (JSON)"
-                      value={typeSpecificFields.indexThreshold.filterQuery}
-                      onChange={(e) => handleSpecificFieldChange('indexThreshold', 'filterQuery', e.target.value)}
-                      error={!!errors.filterQuery}
-                      helperText={errors.filterQuery || "Query DSL JSON filter"}
-                      multiline
-                      rows={3}
-                      required
-                    />
-                  </Grid>
-                </>
-              )}
-
-              {/* Logs Threshold Rule */}
-              {ruleType === 'logs.alert.document.count' && (
-                <>
-                  <Grid item xs={6}>
-                    <TextField
-                      fullWidth
-                      variant="filled"
-                      label="Document Count"
-                      type="number"
-                      value={typeSpecificFields.logsThreshold.count.value}
-                      onChange={(e) => handleLogsThresholdChange('count', 'value', parseInt(e.target.value, 10))}
-                      error={!!errors.logsCount}
-                      helperText={errors.logsCount || "Nombre de documents requis"}
-                      required
-                    />
-                  </Grid>
-                  
-                  <Grid item xs={6}>
-                    <FormControl fullWidth variant="filled" required>
-                      <InputLabel>Comparator</InputLabel>
-                      <Select
-                        value={typeSpecificFields.logsThreshold.count.comparator}
-                        onChange={(e) => handleLogsThresholdChange('count', 'comparator', e.target.value)}
-                      >
-                        <MenuItem value="more than">More than</MenuItem>
-    <MenuItem value="more than or equals">More than or equals</MenuItem>
-    <MenuItem value="less than">Less than</MenuItem>
-    <MenuItem value="less than or equals">Less than or equals</MenuItem>
-    <MenuItem value="equals">Equals</MenuItem>
-    <MenuItem value="does not equal">Does not equal</MenuItem>
-                      </Select>
-                    </FormControl>
-                  </Grid>
-                  
-                  <Grid item xs={6}>
-                    <TextField
-                      fullWidth
-                      variant="filled"
-                      label="Time Window Size"
-                      type="number"
-                      value={typeSpecificFields.logsThreshold.timeSize}
-                      onChange={(e) => setTypeSpecificFields(prev => ({
-                        ...prev,
-                        logsThreshold: { ...prev.logsThreshold, timeSize: parseInt(e.target.value, 10) }
-                      }))}
-                      helperText="Taille de la fenêtre temporelle"
-                      required
-                    />
-                  </Grid>
-                  
-                  <Grid item xs={6}>
-                    <FormControl fullWidth variant="filled" required>
-                      <InputLabel>Time Unit</InputLabel>
-                      <Select
-                        value={typeSpecificFields.logsThreshold.timeUnit}
-                        onChange={(e) => setTypeSpecificFields(prev => ({
-                          ...prev,
-                          logsThreshold: { ...prev.logsThreshold, timeUnit: e.target.value }
-                        }))}
-                      >
-                        <MenuItem value="s">Seconds</MenuItem>
-                        <MenuItem value="m">Minutes</MenuItem>
-                        <MenuItem value="h">Hours</MenuItem>
-                        <MenuItem value="d">Days</MenuItem>
-                      </Select>
-                    </FormControl>
-                  </Grid>
-                </>
-              )}
-            </Grid>
-          )}
-
-          {activeStep === 2 && (
+        <form onSubmit={handleSubmit} autoComplete="off">
+          <Fade in={true} timeout={500}>
             <Box>
-              <Typography variant="h5" sx={{ mb: 2 }}>
-                <Box display="flex" alignItems="center" gap={1}>
-                  <NotificationsIcon />
-                  Configuration des notifications
-                </Box>
-              </Typography>
-              <Card sx={{ p: 2, backgroundColor: colors.primary[500] }}>
-                <Grid container spacing={3}>
-                  <Grid item xs={12}>
-                    <Box display="flex" alignItems="center" mb={2}>
-                      <InfoIcon fontSize="small" color="info" sx={{ mr: 1 }} />
-                      <Typography variant="body2">
-                        Sélectionnez les canaux de notification pour cette règle d'alerte
-                      </Typography>
-                    </Box>
-                    <FormControl fullWidth variant="filled">
-                      <InputLabel>Méthodes d'alerte</InputLabel>
-                      <Select
-                        multiple
-                        name="notificationChannels"
-                        value={commonFields.notificationChannels}
-                        onChange={(e) => handleCommonFieldChange({
-                          target: {
-                            name: 'notificationChannels',
-                            value: e.target.value
-                          }
-                        })}
-                        renderValue={(selected) => (
-                          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-                            {selected.map((value) => (
-                              <Chip 
-                                key={value} 
-                                label={value.replace('-connector', '')} 
-                                size="small"
-                                color="secondary"
-                              />
-                            ))}
-                          </Box>
-                        )}
-                      >
-                        <MenuItem value="680c9d91-fd7b-40b0-92c8-69743163ca91">Email</MenuItem>
-                        <MenuItem value="1baa873e-8e07-4495-9af0-592a8e9d6822">monitorix</MenuItem>
-                      </Select>
-                    </FormControl>
-                  </Grid>
-                </Grid>
-              </Card>
-            </Box>
-          )}
+              {console.log(`Rendering step ${activeStep}`)}
+              {/* ----- Etape 1 ----- */}
+              {activeStep === 0 && (
+                <Paper sx={{ p: { xs: 2, md: 4 }, mb: 4, background: '#F8FAFC', borderRadius: 3 }}>
+                  <Typography variant="h6" color="primary" mb={3}>
+                    Informations générales
+                  </Typography>
+                  <Divider sx={{ mb: 3 }} />
+                  {/* Utilisation de ton composant mais tu peux intégrer le Grid ici */}
+                  <CommonFields
+                    value={commonFields}
+                    onChange={handleCommonFieldsChange}
+                    ruleType={ruleType}
+                    setRuleType={setRuleType}
+                    errors={errors}
+                  />
+                </Paper>
+              )}
 
-          {/* Boutons de navigation */}
-          <Box display="flex" justifyContent="flex-end" gap={2} mt={4}>
-            {activeStep > 0 && (
-              <Button variant="outlined" onClick={handleBack}>
-                Précédent
-              </Button>
-            )}
-            {activeStep < steps.length - 1 && (
-              <Button variant="contained" color="secondary" onClick={handleNext}>
+              {/* ----- Etape 2 ----- */}
+              {activeStep === 1 && ruleType === '.es-query' && (
+                <Paper sx={{ p: { xs: 2, md: 4 }, mb: 4, background: '#F8FAFC', borderRadius: 3 }}>
+                  <Typography variant="h6" color="primary" mb={3}>
+                    Recherche dans les logs
+                  </Typography>
+                  <Divider sx={{ mb: 3 }} />
+                  <EsQueryRuleForm
+                    value={typeSpecificFields.esQuery}
+                    onChange={value => handleTypeSpecificChange('esQuery', value)}
+                    errors={errors}
+                  />
+                </Paper>
+              )}
+              {activeStep === 1 && ruleType === '.index-threshold' && (
+                <Paper sx={{ p: { xs: 2, md: 4 }, mb: 4, background: '#F8FAFC', borderRadius: 3 }}>
+                  <Typography variant="h6" color="primary" mb={3}>
+                    Seuil sur métriques
+                  </Typography>
+                  <Divider sx={{ mb: 3 }} />
+                  <IndexThresholdRuleForm
+                    value={typeSpecificFields.indexThreshold}
+                    onChange={value => handleTypeSpecificChange('indexThreshold', value)}
+                    errors={errors}
+                  />
+                </Paper>
+              )}
+              {activeStep === 1 && ruleType === 'logs.alert.document.count' && (
+                <Paper sx={{ p: { xs: 2, md: 4 }, mb: 4, background: '#F8FAFC', borderRadius: 3 }}>
+                  <Typography variant="h6" color="primary" mb={3}>
+                    Seuil sur logs
+                  </Typography>
+                  <Divider sx={{ mb: 3 }} />
+                  <LogsThresholdRuleForm
+                    value={typeSpecificFields.logsThreshold}
+                    onChange={value => handleTypeSpecificChange('logsThreshold', value)}
+                    errors={errors}
+                  />
+                </Paper>
+              )}
+
+              {/* ----- Etape 3 ----- */}
+              {activeStep === 2 && (
+                <Paper sx={{ p: { xs: 2, md: 4 }, mb: 4, background: '#F8FAFC', borderRadius: 3 }}>
+                  <Typography variant="h6" color="primary" mb={3}>
+                    Notifications et récapitulatif
+                  </Typography>
+                  <Divider sx={{ mb: 3 }} />
+                  <Paper
+                    elevation={1}
+                    sx={{
+                      p: 3,
+                      mb: 4,
+                      borderRadius: '10px',
+                      backgroundColor: 'background.default',
+                    }}
+                  >
+                    <Typography variant="body1" sx={{ whiteSpace: 'pre-wrap', lineHeight: 1.7 }}>
+                      {generateSummary()}
+                    </Typography>
+                  </Paper>
+                  <NotificationsStep
+                    value={commonFields.notificationChannels}
+                    onChange={handleNotificationsChange}
+                    email={email}
+                    setEmail={setEmail}
+                  />
+                </Paper>
+              )}
+            </Box>
+          </Fade>
+          <Box display="flex" justifyContent="center" mt={6} gap={3}>
+            <Button
+              type="button"
+              disabled={activeStep === 0}
+              onClick={handleBack}
+              color="secondary"
+              variant="outlined"
+              sx={{
+                borderRadius: '10px',
+                padding: '12px 20px',
+                borderWidth: 2,
+                fontWeight: 600,
+                '&:hover': {
+                  borderWidth: 2,
+                  boxShadow: '0 2px 8px rgba(0,0,0,0.2)',
+                },
+              }}
+            >
+              Précédent
+            </Button>
+            {activeStep < steps.length - 1 ? (
+              <Button
+                type="button"
+                variant="contained"
+                color="primary"
+                onClick={handleNext}
+                sx={{
+                  borderRadius: '10px',
+                  padding: '12px 20px',
+                  fontWeight: 600,
+                  boxShadow: '0 2px 8px rgba(0,0,0,0.2)',
+                  '&:hover': { boxShadow: '0 4px 12px rgba(0,0,0,0.3)' },
+                }}
+              >
                 Suivant
               </Button>
-            )}
-            {activeStep === steps.length - 1 && (
+            ) : (
               <Button
-                type="submit"
+                type="button"
+                color="primary"
                 variant="contained"
-                color="secondary"
-                startIcon={<SaveIcon />}
-                disabled={loading}
+                onClick={handleSubmit}  // Ajout du onClick
+                sx={{
+                  borderRadius: '10px',
+                  padding: '12px 20px',
+                  fontWeight: 600,
+                  boxShadow: '0 2px 8px rgba(0,0,0,0.2)',
+                  '&:hover': { boxShadow: '0 4px 12px rgba(0,0,0,0.3)' },
+                }}
               >
-                {loading ? <CircularProgress size={24} /> : 'Enregistrer'}
+                Enregistrer
               </Button>
             )}
           </Box>
         </form>
       </Paper>
+
+      {/* ----- Dialog Aide ----- */}
+      <Dialog
+        open={tutorialOpen}
+        onClose={() => setTutorialOpen(false)}
+        maxWidth="xs"
+        fullWidth
+      >
+        <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: '12px', pb: 1 }}>
+          <HelpIcon color="primary" /> Guide
+        </DialogTitle>
+        <Box sx={{ p: 3 }}>
+          <Tabs
+            value={tutorialTab}
+            onChange={handleTabChange}
+            centered
+            sx={{ mb: 2 }}
+          >
+            <Tab label="Types" icon={<CategoryIcon />} iconPosition="start" />
+            <Tab label="Champs" icon={<EditIcon />} iconPosition="start" />
+            <Tab label="Conseils" icon={<TipsAndUpdatesIcon />} iconPosition="start" />
+          </Tabs>
+          <Typography
+            variant="body2"
+            sx={{ mt: 2, lineHeight: '1.6', fontSize: '0.9rem' }}
+          >
+            {tutorialTab === 0 ? tutorialContent.types : tutorialTab === 1 ? tutorialContent.fields : tutorialTab === 2 ? tutorialContent.tips : ''}
+          </Typography>
+        </Box>
+        <DialogActions sx={{ p: 3, pt: 0 }}>
+          <Button
+            onClick={() => setTutorialOpen(false)}
+            color="primary"
+            variant="contained"
+            sx={{ borderRadius: '7px', padding: '10px 20px' }}
+          >
+            Fermer
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* ----- Snackbar ----- */}
+      <Snackbar
+        open={snackbar.open}
+        autoHideDuration={3000}
+        onClose={() => setSnackbar({ ...snackbar, open: false })}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+      >
+        <Alert severity={snackbar.severity || 'error'} sx={{ width: '100%' }}>
+          {snackbar.message}
+        </Alert>
+      </Snackbar>
     </Box>
   );
 };
