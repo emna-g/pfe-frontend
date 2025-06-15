@@ -1,12 +1,25 @@
-import { Box, Button, useTheme } from "@mui/material";
-import { tokens } from "../../config/theme";
-import DownloadOutlinedIcon from "@mui/icons-material/DownloadOutlined";
-import SimpleAITest from "../../services/api/api_ia";
-
+import React, { useState } from 'react';
+import { RefreshCw, ExternalLink } from 'lucide-react';
 
 const Dashboard = () => {
-  const theme = useTheme();
-  const colors = tokens(theme.palette.mode);
+  const [isLoading, setIsLoading] = useState(true);
+
+  const dashboardUrl = "http://192.168.1.100:5601/app/dashboards#/view/bb76ab23-fa89-4e5e-9767-e3abfd91cef1?embed=true&_g=(refreshInterval%3A(pause%3A!t%2Cvalue%3A60000)%2Ctime%3A(from%3Anow-1y%2Cto%3Anow))  ";
+  const handleRefresh = () => {
+    setIsLoading(true);
+    const iframe = document.getElementById('dashboard-iframe');
+    if (iframe) {
+      iframe.src = dashboardUrl;
+    }
+  };
+
+  const openInNewTab = () => {
+    window.open(dashboardUrl, '_blank');
+  };
+
+  const handleIframeLoad = () => {
+    setIsLoading(false);
+  };
 
   return (
     <div

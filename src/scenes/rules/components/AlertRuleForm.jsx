@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Box, Paper, Typography, Stepper, Step, StepLabel, Button, Alert, CircularProgress, Dialog, DialogTitle, DialogActions,
-  Tabs, Tab, Snackbar, Divider, Fade, Grid
+  Tabs, Tab, Snackbar, Divider, Fade,  useTheme,
 } from '@mui/material';
 import HelpIcon from '@mui/icons-material/HelpOutline';
 import CategoryIcon from '@mui/icons-material/Category';
@@ -14,7 +14,7 @@ import EsQueryRuleForm from './EsQueryRuleForm';
 import IndexThresholdRuleForm from './IndexThresholdRuleForm';
 import LogsThresholdRuleForm from './LogsThresholdRuleForm';
 import NotificationsStep from './NotificationsStep';
-
+import { tokens } from "../../../config/theme";
 const steps = ["Type d’alerte", "Conditions", "Notifications"];
 
 const tutorialContent = {
@@ -83,7 +83,8 @@ const getDefaultTypeSpecificFields = () => ({
 const AlertRuleForm = () => {
   const navigate = useNavigate();
   const { loading, error, createRule } = useAlertRules();
-
+  const theme = useTheme();
+  const colors = tokens(theme.palette.mode);
   const [activeStep, setActiveStep] = useState(0);
   const [ruleType, setRuleType] = useState('.es-query');
   const [commonFields, setCommonFields] = useState({
@@ -446,15 +447,15 @@ const AlertRuleForm = () => {
   // --------- UI ---------
   return (
     <Box m={3} maxWidth="lg" mx="auto">
-      <Paper elevation={3} sx={{ p: { xs: 2, md: 4 }, borderRadius: '20px', boxShadow: '0 4px 20px rgba(0,0,0,0.07)' }}>
+      <Paper elevation={3} sx={{ p: { xs: 2, md: 4 }, borderRadius: '20px', boxShadow: '0 4px 20px rgba(0,0,0,0.07)', backgroundColor: colors.primary[400] }}>
         <Box display="flex" justifyContent="space-between" alignItems="center" mb={5} flexDirection={{ xs: 'column', md: 'row' }}>
-          <Typography variant="h4" fontWeight="bold" color="primary.main" mb={{ xs: 2, md: 0 }}>
+        <Typography variant="h4" fontWeight="bold" color={colors.grey[100]} mb={{ xs: 2, md: 0 }}>
             Nouvelle alerte
-          </Typography>
+        </Typography>
           <Button
             startIcon={<HelpIcon />}
             onClick={() => setTutorialOpen(true)}
-            color="primary"
+            color="white"
             variant="outlined"
             sx={{ borderRadius: '10px', padding: '10px 20px', borderWidth: 2, fontWeight: 600 }}
           >
@@ -486,8 +487,8 @@ const AlertRuleForm = () => {
               {console.log(`Rendering step ${activeStep}`)}
               {/* ----- Etape 1 ----- */}
               {activeStep === 0 && (
-                <Paper sx={{ p: { xs: 2, md: 4 }, mb: 4, background: '#F8FAFC', borderRadius: 3 }}>
-                  <Typography variant="h6" color="primary" mb={3}>
+                <Paper sx={{ p: { xs: 2, md: 4 }, mb: 4, background: colors.primary[400], borderRadius: 3 }}>
+                  <Typography variant="h6"  mb={3}>
                     Informations générales
                   </Typography>
                   <Divider sx={{ mb: 3 }} />
@@ -504,9 +505,9 @@ const AlertRuleForm = () => {
 
               {/* ----- Etape 2 ----- */}
               {activeStep === 1 && ruleType === '.es-query' && (
-                <Paper sx={{ p: { xs: 2, md: 4 }, mb: 4, background: '#F8FAFC', borderRadius: 3 }}>
-                  <Typography variant="h6" color="primary" mb={3}>
-                    Recherche dans les logs
+                <Paper sx={{ p: { xs: 2, md: 4 }, mb: 4, background: colors.primary[400], borderRadius: 3 }}>
+                  <Typography variant="h6" color={colors.grey[100]} mb={3}>
+                      Recherche dans les logs
                   </Typography>
                   <Divider sx={{ mb: 3 }} />
                   <EsQueryRuleForm
@@ -517,8 +518,8 @@ const AlertRuleForm = () => {
                 </Paper>
               )}
               {activeStep === 1 && ruleType === '.index-threshold' && (
-                <Paper sx={{ p: { xs: 2, md: 4 }, mb: 4, background: '#F8FAFC', borderRadius: 3 }}>
-                  <Typography variant="h6" color="primary" mb={3}>
+                <Paper sx={{ p: { xs: 2, md: 4 }, mb: 4, background: colors.primary[400], borderRadius: 3 }}>
+                <Typography variant="h6" color={colors.grey[100]} mb={3}>
                     Seuil sur métriques
                   </Typography>
                   <Divider sx={{ mb: 3 }} />
@@ -530,8 +531,8 @@ const AlertRuleForm = () => {
                 </Paper>
               )}
               {activeStep === 1 && ruleType === 'logs.alert.document.count' && (
-                <Paper sx={{ p: { xs: 2, md: 4 }, mb: 4, background: '#F8FAFC', borderRadius: 3 }}>
-                  <Typography variant="h6" color="primary" mb={3}>
+                <Paper sx={{ p: { xs: 2, md: 4 }, mb: 4, background: colors.primary[400], borderRadius: 3 }}>
+                <Typography variant="h6" color={colors.grey[100]} mb={3}>
                     Seuil sur logs
                   </Typography>
                   <Divider sx={{ mb: 3 }} />
@@ -545,8 +546,8 @@ const AlertRuleForm = () => {
 
               {/* ----- Etape 3 ----- */}
               {activeStep === 2 && (
-                <Paper sx={{ p: { xs: 2, md: 4 }, mb: 4, background: '#F8FAFC', borderRadius: 3 }}>
-                  <Typography variant="h6" color="primary" mb={3}>
+                <Paper sx={{ p: { xs: 2, md: 4 }, mb: 4, background: colors.primary[400], borderRadius: 3 }}>
+                <Typography variant="h6" color={colors.grey[100]} mb={3}>
                     Notifications et récapitulatif
                   </Typography>
                   <Divider sx={{ mb: 3 }} />
@@ -556,8 +557,7 @@ const AlertRuleForm = () => {
                       p: 3,
                       mb: 4,
                       borderRadius: '10px',
-                      backgroundColor: 'background.default',
-                    }}
+                      backgroundColor: colors.primary[400],                    }}
                   >
                     <Typography variant="body1" sx={{ whiteSpace: 'pre-wrap', lineHeight: 1.7 }}>
                       {generateSummary()}

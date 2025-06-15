@@ -3,7 +3,8 @@ import {
 } from '@mui/material';
 import { Add as AddIcon, Delete as DeleteIcon, Info as InfoIcon } from '@mui/icons-material';
 import Tooltip from '@mui/material/Tooltip';
-
+import { tokens } from "../../../config/theme";
+import { useTheme } from '@mui/material/styles';
 const help = {
   count: "Nombre d'événements devant se produire pour déclencher l'alerte. Exemple : 100 pour 100 erreurs.",
   comparator: "Condition pour comparer le nombre d'événements, comme 'plus de' ou 'égal à'.",
@@ -15,7 +16,8 @@ const help = {
 const LogsThresholdRuleForm = ({ value, onChange, errors }) => {
   const handleField = (field, val) => onChange({ ...value, [field]: val });
   const handleCountField = (field, val) => onChange({ ...value, count: { ...value.count, [field]: val } });
-
+  const theme = useTheme();
+  const colors = tokens(theme.palette.mode);
   const handleCriteriaChange = (index, field, val) => {
     const newCriteria = [...(value.criteria || [])];
     newCriteria[index] = { ...newCriteria[index], [field]: val };
@@ -51,7 +53,7 @@ const LogsThresholdRuleForm = ({ value, onChange, errors }) => {
       <Grid item xs={6}>
         <TextField
           fullWidth
-          label={<Box display="flex" alignItems="center" gap={1}>Nombre d'événements<Tooltip title={help.count} arrow sx={{ '& .MuiTooltip-tooltip': { backgroundColor: '#424242', fontSize: '0.9rem', padding: '8px' } }}><InfoIcon fontSize="medium" color="primary" sx={{ '&:hover': { transform: 'scale(1.1)' } }} /></Tooltip></Box>}
+          label={<Box display="flex" alignItems="center" gap={1}>Nombre d'événements<Tooltip title={help.count} arrow sx={{ '& .MuiTooltip-tooltip': { backgroundcolor: colors.primary[400], fontSize: '0.9rem', padding: '8px' } }}><InfoIcon fontSize="medium"  sx={{ '&:hover': { transform: 'scale(1.1)' } }} /></Tooltip></Box>}
           type="number"
           value={value.count?.value || ''}
           onChange={e => handleCountField("value", Number(e.target.value))}
@@ -78,7 +80,7 @@ const LogsThresholdRuleForm = ({ value, onChange, errors }) => {
       <Grid item xs={6}>
         <TextField
           fullWidth
-          label={<Box display="flex" alignItems="center" gap={1}>Durée de surveillance<Tooltip title={help.timeSize} arrow sx={{ '& .MuiTooltip-tooltip': { backgroundColor: '#424242', fontSize: '0.9rem', padding: '8px' } }}><InfoIcon fontSize="medium" color="primary" sx={{ '&:hover': { transform: 'scale(1.1)' } }} /></Tooltip></Box>}
+          label={<Box display="flex" alignItems="center" gap={1}>Durée de surveillance<Tooltip title={help.timeSize} arrow sx={{ '& .MuiTooltip-tooltip': { backgroundcolor: colors.primary[400], fontSize: '0.9rem', padding: '8px' } }}><InfoIcon fontSize="medium" color="primary" sx={{ '&:hover': { transform: 'scale(1.1)' } }} /></Tooltip></Box>}
           type="number"
           value={value.timeSize || ''}
           onChange={e => handleField("timeSize", Number(e.target.value))}
@@ -104,84 +106,126 @@ const LogsThresholdRuleForm = ({ value, onChange, errors }) => {
         </FormControl>
       </Grid>
       <Grid item xs={12}>
-        <Box display="flex" alignItems="center" justifyContent="space-between" mb={2}>
-          <Typography variant="h6">
-            Critères de filtrage
-          </Typography>
-          <Button
-            startIcon={<AddIcon />}
-            onClick={addCriteria}
-            variant="outlined"
-            size="small"
-            sx={{ borderRadius: '8px' }}
-          >
-            Ajouter un critère
-          </Button>
-        </Box>
-      </Grid>
-      {value.criteria?.map((criteria, index) => (
-        <Grid item xs={12} key={index}>
-          <Paper elevation={1} sx={{ p: 2, mb: 1, borderRadius: '8px' }}>
-            <Grid container spacing={2} alignItems="center">
-              <Grid item xs={3}>
-                <TextField
-                  fullWidth
-                  size="small"
-                  label="Champ"
-                  value={criteria.field}
-                  onChange={e => handleCriteriaChange(index, 'field', e.target.value)}
-                  placeholder="log.level"
-                  sx={{ '& .MuiInputBase-root': { borderRadius: '8px' } }}
-                />
-              </Grid>
-              <Grid item xs={3}>
-                <FormControl fullWidth size="small">
-                  <InputLabel>Condition</InputLabel>
-                  <Select
-                    value={criteria.comparator}
-                    onChange={e => handleCriteriaChange(index, 'comparator', e.target.value)}
-                    sx={{ borderRadius: '8px' }}
-                  >
-                    {comparatorOptions.map(option => (
-                      <MenuItem key={option.value} value={option.value}>
-                        {option.label}
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-              </Grid>
-              <Grid item xs={4}>
-                <TextField
-                  fullWidth
-                  size="small"
-                  label="Valeur"
-                  value={criteria.value}
-                  onChange={e => handleCriteriaChange(index, 'value', e.target.value)}
-                  disabled={criteria.comparator === 'exists' || criteria.comparator === 'does not exist'}
-                  placeholder="error"
-                  sx={{ '& .MuiInputBase-root': { borderRadius: '8px' } }}
-                />
-              </Grid>
-              <Grid item xs={2}>
-                <IconButton
-                  onClick={() => removeCriteria(index)}
-                  color="error"
-                  size="medium"
-                >
-                  <DeleteIcon />
-                </IconButton>
-              </Grid>
-            </Grid>
-          </Paper>
+  <Box display="flex" alignItems="center" justifyContent="space-between" mb={2}>
+    <Typography variant="h6">
+      Critères de filtrage
+    </Typography>
+    <Button
+      startIcon={<AddIcon />}
+      onClick={addCriteria}
+      variant="outlined"
+      size="small"
+      sx={{ borderRadius: '8px',
+        color: colors.primary[100]}
+  }
+    >
+      Ajouter un critère
+    </Button>
+  </Box>
+</Grid>
+
+{/* Container avec hauteur minimale fixe */}
+<Grid item xs={12} >
+  <Box 
+    sx={{ 
+      // Hauteur minimale fixe
+      maxHeight: '500px', // Hauteur maximale pour éviter que ça devienne trop grand
+      overflowY: 'auto',  // Scroll si nécessaire
+      border: '1px dashed rgba(255,255,255,0.2)', // Bordure optionnelle pour visualiser la zone
+      borderRadius: '8px',
+      p: 1,
+     backgroundColor: colors.primary[400]
+    }}
+  >
+    {value.criteria?.map((criteria, index) => (
+      <Paper 
+        key={index} 
+        elevation={1} 
+        sx={{ 
+          p: 2, 
+          mb: 1, 
+          borderRadius: '8px',
+          transition: 'all 0.3s ease', // Animation douce pour les ajouts/suppressions
+        
+        }}
+      >
+       <Grid container spacing={2} alignItems="center" >
+          <Grid item xs={3}>
+            <TextField
+              fullWidth
+              size="small"
+              label="Champ"
+              value={criteria.field}
+              onChange={e => handleCriteriaChange(index, 'field', e.target.value)}
+              placeholder="log.level"
+              sx={{ '& .MuiInputBase-root': { borderRadius: '8px' }}}
+                     
+            />
+          </Grid>
+          <Grid item xs={3}>
+            <FormControl fullWidth size="small">
+              <InputLabel>Condition</InputLabel>
+              <Select
+                value={criteria.comparator}
+                onChange={e => handleCriteriaChange(index, 'comparator', e.target.value)}
+                sx={{ borderRadius: '8px' }}
+              >
+                {comparatorOptions.map(option => (
+                  <MenuItem key={option.value} value={option.value}>
+                    {option.label}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+          </Grid>
+          <Grid item xs={4}>
+            <TextField
+              fullWidth
+              size="small"
+              label="Valeur"
+              value={criteria.value}
+              onChange={e => handleCriteriaChange(index, 'value', e.target.value)}
+              disabled={criteria.comparator === 'exists' || criteria.comparator === 'does not exist'}
+              placeholder="error"
+              sx={{ '& .MuiInputBase-root': { borderRadius: '8px' },
+              }}
+            />
+          </Grid>
+          <Grid item xs={2}>
+            <IconButton
+              onClick={() => removeCriteria(index)}
+              color="error"
+              size="medium"
+            >
+              <DeleteIcon />
+            </IconButton>
+          </Grid>
         </Grid>
-      ))}
-      {(!value.criteria || value.criteria.length === 0) && (
-        <Grid item xs={12}>
-          <Typography variant="body2" color="textSecondary" style={{ fontStyle: 'italic' }}>
-            Aucun critère défini. L'alerte s'appliquera à tous les événements de logs.
-          </Typography>
-        </Grid>
-      )}
+      </Paper>
+    ))}
+    
+    {/* Message centré dans la zone réservée */}
+    {(!value.criteria || value.criteria.length === 0) && (
+      <Box 
+        display="flex" 
+        alignItems="center" 
+        justifyContent="center" 
+        height="100%" 
+        minHeight="150px"
+        
+      >
+        <Typography 
+          variant="body2"
+        >
+          Aucun critère défini. L'alerte s'appliquera à tous les événements de logs.
+          <br />
+          Cliquez sur "Ajouter un critère" pour commencer.
+        </Typography>
+      </Box>
+    )}
+  </Box>
+</Grid>
+      
     </Grid>
   );
 };

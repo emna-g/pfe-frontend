@@ -34,7 +34,6 @@ const CommonFields = ({ value, onChange, ruleType, setRuleType, errors }) => {
             label="Type d'alerte"
             sx={{ borderRadius: '8px' }}
           >
-            <MenuItem value=".es-query"><Search sx={{ mr: 1 }} /> Recherche dans les logs</MenuItem>
             <MenuItem value=".index-threshold"><TrendingUp sx={{ mr: 1 }} /> Seuil sur les métriques</MenuItem>
             <MenuItem value="logs.alert.document.count"><ListAlt sx={{ mr: 1 }} /> Seuil sur les logs</MenuItem>
           </Select>

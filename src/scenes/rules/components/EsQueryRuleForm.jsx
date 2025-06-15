@@ -20,7 +20,7 @@ const fieldLabel = (label, helpText) => (
   <Box display="flex" alignItems="center" gap={1} component="span">
     {label}
     <Tooltip title={helpText} arrow sx={{ '& .MuiTooltip-tooltip': { backgroundColor: '#424242', fontSize: '0.9rem', padding: '8px' } }}>
-      <InfoIcon fontSize="medium" color="primary" sx={{ '&:hover': { transform: 'scale(1.1)' } }} />
+      <InfoIcon fontSize="medium"  sx={{ '&:hover': { transform: 'scale(1.1)' } }} />
     </Tooltip>
   </Box>
 );

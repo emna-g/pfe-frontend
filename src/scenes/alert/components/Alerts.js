@@ -212,70 +212,115 @@ const AlertsDataGrid = () => {
   };
 
   // Fonction pour créer un prompt enrichi
-const createEnrichedPrompt = (alert) => {
+  const createEnrichedPrompt = (alert, language = 'fr') => {
     const getFirstValue = (field) => Array.isArray(alert[field]) ? alert[field][0] : alert[field];
     const extractIndex = () => {
         const match = getFirstValue('message').match(/index: (\S+)/);
         return match ? match[1] : 'UNKNOWN_INDEX';
     };
-
-    return `Vous êtes un assistant technique spécialisé dans le monitoring pour DevOps. Contexte :
-
-🛠️ Stack :
-- Collecte : Filebeat
-- Traitement : Logstash
-- Stockage : Elasticsearch
-- Alerting : Kibana
-
-📌 Cibles surveillées :
-- Serveurs applicatifs
-- Services (Apache/MySQL/Firewall)
-- Sites web corporatifs
-
-🔍 Alerte reçue :
-• Nom : ${getFirstValue('alertName')}
-• Index : ${extractIndex()}
-• Message : ${getFirstValue('message').replace(/\n/g, '\n  ')}
-
-📝 Répondez EN FRANÇAIS avec cette structure :
-
-1. [🔎 DIAGNOSTIC] 
-   - Cause probable (1 phrase technique)
-   - Services impactés (Apache/MySQL/etc.)
-
-2. [🛠 ACTIONS IMMÉDIATES] 
-   • ${getFirstValue('message').includes('apache') ? 
-     "Vérifier httpd : sudo tail -n 50 /var/log/httpd/error_log" : 
-     "Inspecter le service concerné"}
-   • ${getFirstValue('message').includes('mysql') ? 
-     "Tester les connexions : mysqladmin -u root -p ping" : 
-     "Commande générique si applicable"}
-
-3. [🔧 CONFIGURATION] 
-   - Fichier à vérifier (ex: /etc/httpd/conf/httpd.conf)
-   - Paramètre Logstash pertinent
-
-4. [⚠️ URGENCE] 
-   - Niveau (Low/Medium/High/Critical)
-   - Temps estimé de résolution
-
-Exemple de réponse attendue :
-1. [🔎 DIAGNOSTIC] 
-   - Cause probable : Saturation des workers Apache
-   - Services impactés : Apache, PHP-FPM
-
-2. [🛠 ACTIONS IMMÉDIATES] 
-   • Redémarrer Apache : sudo systemctl restart httpd
-   • Vérifier charge CPU : top -bn1 | grep httpd
-
-3. [🔧 CONFIGURATION] 
-   - Fichier : /etc/httpd/conf/httpd.conf
-   - Paramètre : MaxRequestWorkers 150 → 250
-
-4. [⚠️ URGENCE] 
-   - Niveau : High
-   - Temps : 15 minutes`;
-};
+    const languageConfig = {
+      'fr': {
+        responseInstruction: '📝 Répondez EN FRANÇAIS avec cette structure :',
+        sections: {
+          diagnostic: '[🔎 DIAGNOSTIC]',
+          actions: '[🛠 ACTIONS IMMÉDIATES]',
+          config: '[🔧 CONFIGURATION]',
+          urgency: '[⚠️ URGENCE]'
+        },
+        diagnosticText: '- Cause probable (1 phrase technique)\n   - Services impactés (Apache/MySQL/etc.)',
+        actionsText: {
+          apache: "Vérifier httpd : sudo tail -n 50 /var/log/httpd/error_log",
+          mysql: "Tester les connexions : mysqladmin -u root -p ping",
+          generic: "Inspecter le service concerné"
+        },
+        configText: '- Fichier à vérifier (ex: /etc/httpd/conf/httpd.conf)\n   - Paramètre Logstash pertinent',
+        urgencyText: '- Niveau (Low/Medium/High/Critical)\n   - Temps estimé de résolution',
+        exampleTitle: 'Exemple de réponse attendue :',
+        example: {
+          diagnostic: '- Cause probable : Saturation des workers Apache\n   - Services impactés : Apache, PHP-FPM',
+          actions: '• Redémarrer Apache : sudo systemctl restart httpd\n   • Vérifier charge CPU : top -bn1 | grep httpd',
+          config: '- Fichier : /etc/httpd/conf/httpd.conf\n   - Paramètre : MaxRequestWorkers 150 → 250',
+          urgency: '- Niveau : High\n   - Temps : 15 minutes'
+        }
+      },
+      'en': {
+        responseInstruction: '📝 Respond IN ENGLISH with this structure:',
+        sections: {
+          diagnostic: '[🔎 DIAGNOSIS]',
+          actions: '[🛠 IMMEDIATE ACTIONS]',
+          config: '[🔧 CONFIGURATION]',
+          urgency: '[⚠️ URGENCY]'
+        },
+        diagnosticText: '- Probable cause (1 technical sentence)\n   - Impacted services (Apache/MySQL/etc.)',
+        actionsText: {
+          apache: "Check httpd: sudo tail -n 50 /var/log/httpd/error_log",
+          mysql: "Test connections: mysqladmin -u root -p ping",
+          generic: "Inspect the concerned service"
+        },
+        configText: '- File to check (ex: /etc/httpd/conf/httpd.conf)\n   - Relevant Logstash parameter',
+        urgencyText: '- Level (Low/Medium/High/Critical)\n   - Estimated resolution time',
+        exampleTitle: 'Expected response example:',
+        example: {
+          diagnostic: '- Probable cause: Apache workers saturation\n   - Impacted services: Apache, PHP-FPM',
+          actions: '• Restart Apache: sudo systemctl restart httpd\n   • Check CPU load: top -bn1 | grep httpd',
+          config: '- File: /etc/httpd/conf/httpd.conf\n   - Parameter: MaxRequestWorkers 150 → 250',
+          urgency: '- Level: High\n   - Time: 15 minutes'
+        }
+      }
+    };
+  
+    const config = languageConfig[language] || languageConfig['fr'];
+    const message = getFirstValue('message');
+  
+    return `You are a technical assistant specialized in DevOps monitoring. Context:
+  
+  🛠️ Stack:
+  - Collection: Filebeat
+  - Processing: Logstash
+  - Storage: Elasticsearch
+  - Alerting: Kibana
+  
+  📌 Monitored targets:
+  - Application servers
+  - Services (Apache/MySQL/Firewall)
+  - Corporate websites
+  
+  🔍 Received alert:
+  • Name: ${getFirstValue('alertName')}
+  • Index: ${extractIndex()}
+  • Message: ${message.replace(/\n/g, '\n  ')}
+  
+  ${config.responseInstruction}
+  
+  1. ${config.sections.diagnostic} 
+     ${config.diagnosticText}
+  
+  2. ${config.sections.actions} 
+     • ${message.includes('apache') ? 
+       config.actionsText.apache : 
+       message.includes('mysql') ? 
+       config.actionsText.mysql : 
+       config.actionsText.generic}
+  
+  3. ${config.sections.config} 
+     ${config.configText}
+  
+  4. ${config.sections.urgency} 
+     ${config.urgencyText}
+  
+  ${config.exampleTitle}
+  1. ${config.sections.diagnostic} 
+     ${config.example.diagnostic}
+  
+  2. ${config.sections.actions} 
+     ${config.example.actions}
+  
+  3. ${config.sections.config} 
+     ${config.example.config}
+  
+  4. ${config.sections.urgency} 
+     ${config.example.urgency}`;
+  };
 
 // Helper function to handle array fields
 function getFirstValue(field) {
@@ -911,29 +956,10 @@ function getFirstValue(field) {
       {/* Contrôles de langue et mode */}
       <Box display="flex" gap={2} mb={3} alignItems="center">
                 <FormControl sx={{ minWidth: 150 }}>
-                  <InputLabel>Langue</InputLabel>
-                  <Select
-                    value={selectedLanguage}
-                    onChange={(e) => handleLanguageChange(e.target.value)}
-                    label="Langue"
-                    startAdornment={<TranslateIcon sx={{ mr: 1 }} />}
-                  >
-                    {Object.entries(languages).map(([code, name]) => (
-                      <MenuItem key={code} value={code}>{name}</MenuItem>
-                    ))}
-                  </Select>
+                 
                 </FormControl>
                 
-                <FormControlLabel
-                  control={
-                    <Switch
-                      checked={streamingMode}
-                      onChange={(e) => setStreamingMode(e.target.checked)}
-                      color="secondary"
-                    />
-                  }
-                  label="Mode frappe"
-                />
+                
                 
                
               </Box>
